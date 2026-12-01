@@ -66,11 +66,11 @@ deploys:
       secrets:
         app:
           enabled: true
-          path: "kv/data/chart-model-multi/api"
+          path: "apps/chart-model-multi/api"
           files: {}
         infra:
           enabled: true
-          path: "kv/data/infra/chart-model-multi/api"
+          path: "infra/chart-model-multi/api"
           files: {}
 
     resources:
@@ -249,11 +249,11 @@ deploys:
       secrets:
         app:
           enabled: true
-          path: "kv/data/chart-model-multi/app"
+          path: "apps/chart-model-multi/app"
           files: {}
         infra:
           enabled: true
-          path: "kv/data/infra/chart-model-multi/app"
+          path: "infra/chart-model-multi/app"
           files: {}
 
     resources:

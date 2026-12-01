@@ -34,7 +34,7 @@ redis:
   vso:
     enabled: false
     role: "<CHART_NAME>-redis-role"
-    path: "kv/data/<CHART_NAME>/redis"
+    path: "infra/<CHART_NAME>/redis"
     files: {}
 
   service:

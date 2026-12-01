@@ -35,7 +35,7 @@ spec:
   vaultAuthRef: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vault-auth
   type: {{ $sec.type | default "kv-v2" }}
   mount: {{ $sec.mount | default $comp.vso.secretMount | default "kv" }}
-  path: {{ $sec.path | quote }}
+  path: {{ $sec.path | trimPrefix "kv/data/" | quote }}
   destination:
     name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-{{ $secName }}-secret
     create: true
@@ -57,7 +57,7 @@ spec:
   vaultAuthRef: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vault-auth
   type: kv-v2
   mount: {{ $comp.vso.secretMount | default "kv" }}
-  path: {{ $comp.vso.path | quote }}
+  path: {{ $comp.vso.path | trimPrefix "kv/data/" | quote }}
   destination:
     name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-secret
     create: true

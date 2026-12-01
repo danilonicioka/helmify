@@ -735,11 +735,11 @@ spec:
 	}
 
 	valuesEnv := files["values-env.yaml"]
-	// Verify VSO role and path are NOT duplicated as smd-smd-role or kv/data/smd/smd
+	// Verify VSO role and path are NOT duplicated as smd-smd-role or apps/smd/smd
 	assert.Contains(t, valuesEnv, `role: "smd-role"`)
-	assert.Contains(t, valuesEnv, `path: "kv/data/smd"`)
+	assert.Contains(t, valuesEnv, `path: "apps/smd"`)
 	assert.NotContains(t, valuesEnv, "smd-smd-role")
-	assert.NotContains(t, valuesEnv, "kv/data/smd/smd")
+	assert.NotContains(t, valuesEnv, "apps/smd/smd")
 
 	// Verify podAntiAffinity does not duplicate name
 	assert.NotContains(t, valuesEnv, "- smd-smd")

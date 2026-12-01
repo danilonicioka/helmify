@@ -1235,8 +1235,12 @@ func replaceChartName(content string, oldChartName, newChartName string) string 
 	res = strings.ReplaceAll(res, "<CHART_NAME>", newChartName)
 
 	chartKebab := processor.NormalizeComponentName(newChartName)
-	// Deduplicate any repeated chart names like "smd-smd-role" or "kv/data/smd/smd"
+	// Deduplicate any repeated chart names like "smd-smd-role" or "apps/smd/smd"
 	res = strings.ReplaceAll(res, chartKebab+"-"+chartKebab+"-role", chartKebab+"-role")
+	res = strings.ReplaceAll(res, "apps/"+chartKebab+"/"+chartKebab, "apps/"+chartKebab)
+	res = strings.ReplaceAll(res, "apps/"+newChartName+"/"+newChartName, "apps/"+newChartName)
+	res = strings.ReplaceAll(res, "infra/"+chartKebab+"/"+chartKebab, "infra/"+chartKebab)
+	res = strings.ReplaceAll(res, "infra/"+newChartName+"/"+newChartName, "infra/"+newChartName)
 	res = strings.ReplaceAll(res, "kv/data/"+chartKebab+"/"+chartKebab, "kv/data/"+chartKebab)
 	res = strings.ReplaceAll(res, "kv/data/"+newChartName+"/"+newChartName, "kv/data/"+newChartName)
 	res = strings.ReplaceAll(res, "kv/data/sistemas/"+chartKebab+"/"+chartKebab, "kv/data/sistemas/"+chartKebab)

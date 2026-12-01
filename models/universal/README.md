@@ -194,7 +194,7 @@ Integrates natively with Vault Secrets Operator to fetch secrets directly from V
         # 1. Application-specific secrets (accessible to developers in OpenBao):
         app:
           enabled: true
-          path: "kv/data/sistemas/myapp/api"
+          path: "apps/sistemas/myapp/api"
           files:
             # Mount specific Vault secret fields as individual files:
             vault-cert.p12:
@@ -203,7 +203,7 @@ Integrates natively with Vault Secrets Operator to fetch secrets directly from V
         # 2. Infrastructure/Shared secrets (managed by DBAs/Infra team):
         infra:
           enabled: true
-          path: "kv/data/infra/databases/oracle-shared"
+          path: "infra/databases/oracle-shared"
           files:
             # Mount DB wallet or TLS certs if needed:
             tnsnames.ora:
@@ -212,7 +212,7 @@ Integrates natively with Vault Secrets Operator to fetch secrets directly from V
         # 3. Add any other custom secret path seamlessly under secrets:
         rabbitmq:
           enabled: true
-          path: "kv/data/infra/rabbitmq/queues"
+          path: "infra/rabbitmq/queues"
           files: {}
 ```
 
