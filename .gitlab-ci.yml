@@ -82,7 +82,7 @@ push-to-quay:
 # ---------------------------------------------------------------------------
 push-chart-oci:
   stage: containerize
-  image: tjpa-registry-quay-quay-enterprise.apps.ocp-hub.i.tj.pa.gov.br/devops/runner-tools:latest
+  image: tjpa-registry-quay-quay-enterprise.apps.ocp-hub.i.tj.pa.gov.br/devops/runner-images:k8s-tools
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
