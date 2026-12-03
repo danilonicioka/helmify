@@ -245,6 +245,7 @@ spec:
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/generate", bytes.NewBufferString(manifests))
 	req.Header.Set("X-Chart-Name", "multiapp")
+	req.Header.Set("X-Use-Central-Chart", "false")
 	w := httptest.NewRecorder()
 
 	handleGenerate(w, req)
@@ -559,6 +560,7 @@ spec:
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/generate", bytes.NewBufferString(manifests))
 	req.Header.Set("X-Chart-Name", "smd")
+	req.Header.Set("X-Use-Central-Chart", "false")
 	w := httptest.NewRecorder()
 
 	handleGenerate(w, req)
@@ -710,6 +712,7 @@ spec:
 `
 	req := httptest.NewRequest(http.MethodPost, "/v1/generate", bytes.NewBufferString(manifests))
 	req.Header.Set("X-Chart-Name", "smd")
+	req.Header.Set("X-Use-Central-Chart", "false")
 	w := httptest.NewRecorder()
 
 	handleGenerate(w, req)
@@ -805,6 +808,7 @@ spec:
 	req.Header.Set("Content-Type", "text/yaml")
 	req.Header.Set("X-Chart-Name", "integracao-pje-tpu")
 	req.Header.Set("X-Generate-All-Templates", "true")
+	req.Header.Set("X-Use-Central-Chart", "false")
 	w := httptest.NewRecorder()
 
 	handleGenerate(w, req)
@@ -1044,7 +1048,7 @@ allowedWorkloads:
 }
 
 func TestUniversalModelSharedResources(t *testing.T) {
-	chartDir := "../../models/universal"
+	chartDir := "../../models/central"
 
 	testValues := `
 allowedWorkloads:
@@ -1128,7 +1132,7 @@ deploys:
 }
 
 func TestUniversalModelEphemeralStorage(t *testing.T) {
-	chartDir := "../../models/universal"
+	chartDir := "../../models/central"
 
 	cmd := exec.Command("helm", "template", "test-storage", chartDir)
 	out, err := cmd.CombinedOutput()
@@ -1371,6 +1375,7 @@ spec:
 `
 	req := httptest.NewRequest(http.MethodPost, "/v1/generate", bytes.NewBufferString(manifests))
 	req.Header.Set("X-Chart-Name", "worker-app")
+	req.Header.Set("X-Use-Central-Chart", "false")
 	w := httptest.NewRecorder()
 
 	handleGenerate(w, req)

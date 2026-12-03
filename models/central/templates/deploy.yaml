@@ -60,7 +60,7 @@ spec:
         {{- if $comp.config.files }}
         {{- range $filename, $config := $comp.config.files }}
         {{- if not $config.content }}
-        checksum/file-cm-{{ $filename | replace "." "-" }}: '{{ $.Files.Get (printf "files/%s" $filename) | sha256sum }}'
+        checksum/file-cm-{{ $filename | replace "." "-" }}: '{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | sha256sum }}'
         {{- end }}
         {{- end }}
         {{- end }}
@@ -70,7 +70,7 @@ spec:
         {{- if $comp.secrets.files }}
         {{- range $filename, $config := $comp.secrets.files }}
         {{- if not $config.content }}
-        checksum/file-secret-{{ $filename | replace "." "-" }}: '{{ $.Files.Get (printf "files/%s" $filename) | sha256sum }}'
+        checksum/file-secret-{{ $filename | replace "." "-" }}: '{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | sha256sum }}'
         {{- end }}
         {{- end }}
         {{- end }}
@@ -103,13 +103,13 @@ spec:
         {{- if $conf.files }}
         {{- range $filename, $fileconf := $conf.files }}
         {{- if not $fileconf.content }}
-        checksum/file-cm-shared-{{ $name | replace "." "-" }}-{{ $filename | replace "." "-" }}: '{{ $.Files.Get (printf "files/%s" $filename) | sha256sum }}'
+        checksum/file-cm-shared-{{ $name | replace "." "-" }}-{{ $filename | replace "." "-" }}: '{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | sha256sum }}'
         {{- end }}
         {{- end }}
         {{- else }}
         {{- $filename := $conf.filename | default $name }}
         {{- if not $conf.content }}
-        checksum/file-cm-shared-{{ $name | replace "." "-" }}-{{ $filename | replace "." "-" }}: '{{ $.Files.Get (printf "files/%s" $filename) | sha256sum }}'
+        checksum/file-cm-shared-{{ $name | replace "." "-" }}-{{ $filename | replace "." "-" }}: '{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | sha256sum }}'
         {{- end }}
         {{- end }}
         {{- end }}
@@ -135,13 +135,13 @@ spec:
         {{- if $conf.files }}
         {{- range $filename, $fileconf := $conf.files }}
         {{- if not $fileconf.content }}
-        checksum/file-secret-shared-{{ $name | replace "." "-" }}-{{ $filename | replace "." "-" }}: '{{ $.Files.Get (printf "files/%s" $filename) | sha256sum }}'
+        checksum/file-secret-shared-{{ $name | replace "." "-" }}-{{ $filename | replace "." "-" }}: '{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | sha256sum }}'
         {{- end }}
         {{- end }}
         {{- else }}
         {{- $filename := $conf.filename | default $name }}
         {{- if not $conf.content }}
-        checksum/file-secret-shared-{{ $name | replace "." "-" }}-{{ $filename | replace "." "-" }}: '{{ $.Files.Get (printf "files/%s" $filename) | sha256sum }}'
+        checksum/file-secret-shared-{{ $name | replace "." "-" }}-{{ $filename | replace "." "-" }}: '{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | sha256sum }}'
         {{- end }}
         {{- end }}
         {{- end }}
@@ -200,7 +200,7 @@ spec:
           {{- if and $config.image $config.image.tag }}
             {{- $initTag = $config.image.tag }}
           {{- else if and $comp.image (eq $initRepo $comp.image.repository) }}
-            {{- $initTag = ($comp.image.tag | default $.Chart.AppVersion) }}
+            {{- $initTag = ($comp.image.tag | default (include "chart-model-multi.defaultImageTag" $)) }}
           {{- else }}
             {{- $initTag = "latest" }}
           {{- end }}
@@ -375,7 +375,7 @@ spec:
       containers:
         - name: {{ $comp.containerName | default $compName }}
         {{- if and $comp.image $comp.image.repository }}
-          image: "{{ $comp.image.repository }}:{{ $comp.image.tag | default $.Chart.AppVersion }}"
+          image: "{{ $comp.image.repository }}:{{ $comp.image.tag | default (include "chart-model-multi.defaultImageTag" $) }}"
           imagePullPolicy: {{ $comp.image.pullPolicy }}
         {{- end }}
           {{- if and $comp.service (ne $comp.service.enabled false) $comp.service.ports }}

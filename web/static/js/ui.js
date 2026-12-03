@@ -882,6 +882,8 @@ function toggleWorkloadTypeFields() {
 
             // Sort lists
             rootFiles.sort((a, b) => {
+                if (a === 'values-env.yaml') return -1;
+                if (b === 'values-env.yaml') return 1;
                 if (a === 'values.yaml') return -1;
                 if (b === 'values.yaml') return 1;
                 if (a === 'Chart.yaml') return -1;

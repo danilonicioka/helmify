@@ -2,7 +2,15 @@
 Expand the name of the chart.
 */}}
 {{- define "chart-model-multi.name" -}}
-{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- if .Values.nameOverride }}
+{{- .Values.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- else if .Values.fullnameOverride }}
+{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
+{{- else if eq .Chart.Name "central" }}
+{{- .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- .Chart.Name | trunc 63 | trimSuffix "-" }}
+{{- end }}
 {{- end }}
 
 {{/*
@@ -15,7 +23,7 @@ If release name contains chart name it will be used as a full name.
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
 {{- $name := default .Chart.Name .Values.nameOverride }}
-{{- if contains $name .Release.Name }}
+{{- if or (eq $name "central") (contains $name .Release.Name) }}
 {{- .Release.Name | trunc 63 | trimSuffix "-" }}
 {{- else }}
 {{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
@@ -36,8 +44,9 @@ Common labels
 {{- define "chart-model-multi.labels" -}}
 helm.sh/chart: {{ include "chart-model-multi.chart" . }}
 {{ include "chart-model-multi.selectorLabels" . }}
-{{- if .Chart.AppVersion }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- $appVersion := default .Chart.AppVersion .Values.appVersion }}
+{{- if $appVersion }}
+app.kubernetes.io/version: {{ $appVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
@@ -113,7 +122,8 @@ If component name is the same as the fullname or chart name, it omits the suffix
 */}}
 {{- define "chart-model-multi.componentname" -}}
 {{- $fullname := include "chart-model-multi.fullname" .context -}}
-{{- if or (eq .component $fullname) (eq .component .context.Chart.Name) (eq .component (default .context.Chart.Name .context.Values.nameOverride)) -}}
+{{- $name := include "chart-model-multi.name" .context -}}
+{{- if or (eq .component $fullname) (eq .component $name) -}}
 {{- $fullname | trunc 63 | trimSuffix "-" -}}
 {{- else -}}
 {{- printf "%s-%s" $fullname .component | trunc 63 | trimSuffix "-" -}}
@@ -121,9 +131,34 @@ If component name is the same as the fullname or chart name, it omits the suffix
 {{- end -}}
 
 {{/*
+Default image tag fallback (avoids using the central chart's AppVersion as an app image tag)
+*/}}
+{{- define "chart-model-multi.defaultImageTag" -}}
+{{- if .Values.appVersion -}}
+{{- .Values.appVersion -}}
+{{- else if eq .Chart.Name "central" -}}
+latest
+{{- else -}}
+{{- .Chart.AppVersion -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Safely load a file from chart/files/ (fails fast when using central OCI chart without inline content)
+*/}}
+{{- define "chart-model-multi.getFile" -}}
+{{- $content := .context.Files.Get (printf "files/%s" .filename) -}}
+{{- if and (not $content) (eq .context.Chart.Name "central") -}}
+{{- fail (printf "File 'files/%s' not found in central chart. When using the central chart, set inline 'content:' in values.yaml (or mount via VSO)." .filename) -}}
+{{- end -}}
+{{- $content -}}
+{{- end -}}
+
+{{/*
 Validate workloads and containers against the allowedWorkloads allowlist in values
 */}}
 {{- define "chart-model-multi.validateWorkloads" -}}
+{{- $appName := include "chart-model-multi.name" . -}}
 {{- $gov := .Values.allowedWorkloads | default .Values.workloadGovernance | default dict -}}
 {{- if and $gov (or (hasKey $gov "deploys") (hasKey $gov "cronjobs")) }}
   {{- /* 1. Validate Deployments */}}
@@ -138,7 +173,7 @@ Validate workloads and containers against the allowedWorkloads allowlist in valu
     {{- range $compName, $comp := .Values.deploys }}
       {{- if and $comp (ne $comp.enabled false) }}
       {{- if not (has $compName $allowedDeploys) }}
-        {{- fail (printf "\n[SECURITY VIOLATION] Deployment '%s' is not authorized in chart '%s'. Authorized deployments: %v\n" $compName $.Chart.Name $allowedDeploys) }}
+        {{- fail (printf "\n[SECURITY VIOLATION] Deployment '%s' is not authorized in chart '%s'. Authorized deployments: %v\n" $compName $appName $allowedDeploys) }}
       {{- end }}
       {{- if $isMap }}
         {{- $depGov := index $gov.deploys $compName | default dict }}
@@ -147,7 +182,7 @@ Validate workloads and containers against the allowedWorkloads allowlist in valu
           {{- range $initName, $initConf := $comp.initContainers }}
             {{- if and $initConf (ne $initConf.enabled false) }}
             {{- if not (has $initName $allowedInits) }}
-              {{- fail (printf "\n[SECURITY VIOLATION] InitContainer '%s' is not authorized in deployment '%s' of chart '%s'. Authorized initContainers: %v\n" $initName $compName $.Chart.Name $allowedInits) }}
+              {{- fail (printf "\n[SECURITY VIOLATION] InitContainer '%s' is not authorized in deployment '%s' of chart '%s'. Authorized initContainers: %v\n" $initName $compName $appName $allowedInits) }}
             {{- end }}
             {{- end }}
           {{- end }}
@@ -155,7 +190,7 @@ Validate workloads and containers against the allowedWorkloads allowlist in valu
           {{- range $extraName, $extraConf := $comp.extraContainers }}
             {{- if and $extraConf (ne $extraConf.enabled false) }}
             {{- if not (has $extraName $allowedExtras) }}
-              {{- fail (printf "\n[SECURITY VIOLATION] ExtraContainer (sidecar) '%s' is not authorized in deployment '%s' of chart '%s'. Authorized extraContainers: %v\n" $extraName $compName $.Chart.Name $allowedExtras) }}
+              {{- fail (printf "\n[SECURITY VIOLATION] ExtraContainer (sidecar) '%s' is not authorized in deployment '%s' of chart '%s'. Authorized extraContainers: %v\n" $extraName $compName $appName $allowedExtras) }}
             {{- end }}
             {{- end }}
           {{- end }}
@@ -176,7 +211,7 @@ Validate workloads and containers against the allowedWorkloads allowlist in valu
     {{- range $compName, $comp := .Values.cronjobs }}
       {{- if and $comp (ne $comp.enabled false) }}
       {{- if not (has $compName $allowedCronjobs) }}
-        {{- fail (printf "\n[SECURITY VIOLATION] CronJob '%s' is not authorized in chart '%s'. Authorized cronjobs: %v\n" $compName $.Chart.Name $allowedCronjobs) }}
+        {{- fail (printf "\n[SECURITY VIOLATION] CronJob '%s' is not authorized in chart '%s'. Authorized cronjobs: %v\n" $compName $appName $allowedCronjobs) }}
       {{- end }}
       {{- if $isCronMap }}
         {{- $cronGov := index $gov.cronjobs $compName | default dict }}
@@ -185,7 +220,7 @@ Validate workloads and containers against the allowedWorkloads allowlist in valu
           {{- range $initName, $initConf := $comp.initContainers }}
             {{- if and $initConf (ne $initConf.enabled false) }}
             {{- if not (has $initName $allowedInits) }}
-              {{- fail (printf "\n[SECURITY VIOLATION] InitContainer '%s' is not authorized in cronjob '%s' of chart '%s'. Authorized initContainers: %v\n" $initName $compName $.Chart.Name $allowedInits) }}
+              {{- fail (printf "\n[SECURITY VIOLATION] InitContainer '%s' is not authorized in cronjob '%s' of chart '%s'. Authorized initContainers: %v\n" $initName $compName $appName $allowedInits) }}
             {{- end }}
             {{- end }}
           {{- end }}
@@ -193,7 +228,7 @@ Validate workloads and containers against the allowedWorkloads allowlist in valu
           {{- range $extraName, $extraConf := $comp.extraContainers }}
             {{- if and $extraConf (ne $extraConf.enabled false) }}
             {{- if not (has $extraName $allowedExtras) }}
-              {{- fail (printf "\n[SECURITY VIOLATION] ExtraContainer (sidecar) '%s' is not authorized in cronjob '%s' of chart '%s'. Authorized extraContainers: %v\n" $extraName $compName $.Chart.Name $allowedExtras) }}
+              {{- fail (printf "\n[SECURITY VIOLATION] ExtraContainer (sidecar) '%s' is not authorized in cronjob '%s' of chart '%s'. Authorized extraContainers: %v\n" $extraName $compName $appName $allowedExtras) }}
             {{- end }}
             {{- end }}
           {{- end }}

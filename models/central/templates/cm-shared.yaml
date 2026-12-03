@@ -36,7 +36,7 @@ data:
     {{- $fileconf.content | nindent 4 }}
   {{- else }}
   {{ $filename }}: |-
-{{ $.Files.Get (printf "files/%s" $filename) | indent 4 }}
+{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | indent 4 }}
   {{- end }}
   {{- end }}
   {{- else }}
@@ -46,7 +46,7 @@ data:
     {{- $conf.content | nindent 4 }}
   {{- else }}
   {{ $filename }}: |-
-{{ $.Files.Get (printf "files/%s" $filename) | indent 4 }}
+{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | indent 4 }}
   {{- end }}
   {{- end }}
 {{- end }}

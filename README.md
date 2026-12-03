@@ -121,24 +121,25 @@ helm template ./<CHART_NAME>
 
 ### Generating Charts via Helmify API
 
+By default (`X-Use-Central-Chart: true`), Helmify generates a **lean repository** (`Chart.yaml`, `values-env.yaml`, `values-ca.yaml`, `.gitlab-ci.yml`, `README.md`) at the archive root referencing the centralized OCI chart (`central`) published to Quay, without copying `chart/templates/`. To generate a legacy standalone chart with local templates, pass `-H "X-Use-Central-Chart: false"`.
+
 To convert an existing Helm chart or Kubernetes manifests into a standardized chart using the Helmify endpoint:
 
 ```bash
-# 1. From raw Kubernetes manifests:
+# 1. From raw Kubernetes manifests (lean central-chart mode by default):
 cat manifests.yaml | curl -k -X POST "https://helmify.apps.ocp-dev.i.tj.pa.gov.br/v1/generate" \
   -H "X-Chart-Name: myapp" \
-  -H "X-Generate-All-Templates: true" \
   -H "Content-Type: text/yaml" \
   --data-binary @- \
   --output chart.tar.gz
 
-# 2. From an existing Helm chart using helm template:
+# 2. From an existing Helm chart using helm template (pass X-Use-Central-Chart: false for legacy local templates):
 # IMPORTANT: Always provide the chart name as the release name (e.g., 'helm template myapp ./chart').
 # If you omit the release name ('helm template ./chart'), Helm defaults the release name to 'release-name',
 # which prepends 'release-name-' to all generated component manifests.
 helm template myapp ./chart | curl -k -X POST "https://helmify.apps.ocp-dev.i.tj.pa.gov.br/v1/generate" \
   -H "X-Chart-Name: myapp" \
-  -H "X-Generate-All-Templates: true" \
+  -H "X-Use-Central-Chart: true" \
   -H "Content-Type: text/yaml" \
   --data-binary @- \
   --output chart.tar.gz

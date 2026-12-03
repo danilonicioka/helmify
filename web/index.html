@@ -83,6 +83,20 @@
                     <label for="devRepoUrl">Developer Source Repository URL (Argo CD GitOps)</label>
                     <input type="text" id="devRepoUrl" value="" placeholder="e.g. http://{{.DevRepo}}/squad/my-app.git">
                 </div>
+
+                <!-- Central Chart (OCI) Mode -->
+                <div class="route-card" style="margin-bottom: 1rem;">
+                    <div class="route-card-header">
+                        <div>
+                            <span>Use Central Chart (OCI)</span>
+                            <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 0.25rem 0 0 0;">Generate lean repo (Chart.yaml + values only) referencing the central OCI chart instead of copying templates.</p>
+                        </div>
+                        <label class="route-switch">
+                            <input type="checkbox" id="optUseCentralChart" checked onchange="saveAndPreview()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
                 <!-- Global Env Vars -->
                 <div id="global-config-section">
                     <div class="section-title"

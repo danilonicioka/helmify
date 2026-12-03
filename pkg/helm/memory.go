@@ -278,9 +278,9 @@ func (m *MemoryOutput) Create(chartDir, chartName string, crd bool, certManagerA
 	}
 	m.Files["values.yaml"] = res
 
-	basePath := "models/universal"
+	basePath := "models/central"
 	if isMulti {
-		basePath = "models/universal"
+		basePath = "models/central"
 	}
 	caData, err := roothelmify.ModelsFS.ReadFile(filepath.Join(basePath, "values-ca.yaml"))
 	if err == nil {

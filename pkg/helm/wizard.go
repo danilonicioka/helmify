@@ -34,6 +34,15 @@ func WriteTarGz(files map[string][]byte, chartName string, w io.Writer) error {
 	}
 	sort.Strings(names)
 
+	// Detect if archive contains chart templates (legacy full mode) or is a lean central-chart repo
+	hasTemplates := false
+	for _, n := range names {
+		if strings.HasPrefix(n, "templates/") {
+			hasTemplates = true
+			break
+		}
+	}
+
 	// Track directories that have been written to avoid duplicates
 	writtenDirs := make(map[string]bool)
 
@@ -72,7 +81,7 @@ func WriteTarGz(files map[string][]byte, chartName string, w io.Writer) error {
 		}
 
 		var pathStr string
-		if name == ".gitlab-ci.yml" || name == "README.md" || name == "values-env.yaml" {
+		if !hasTemplates || name == ".gitlab-ci.yml" || name == "README.md" || name == "values-env.yaml" {
 			pathStr = name
 		} else {
 			pathStr = filepath.Join("chart", name)
@@ -102,7 +111,7 @@ func WriteTarGz(files map[string][]byte, chartName string, w io.Writer) error {
 
 // GetModelDefaults returns the parsed values.yaml structure for a given chart type.
 func GetModelDefaults() (map[string]interface{}, error) {
-	basePath := "models/universal"
+	basePath := "models/central"
 
 	data, err := roothelmify.ModelsFS.ReadFile(filepath.Join(basePath, "values.yaml"))
 	if err != nil {
@@ -134,6 +143,7 @@ type WizardParams struct {
 	Subcomponents     []string                    `json:"subcomponents"`
 	SubcomponentsData map[string]interface{}      `json:"subcomponentsData,omitempty"`
 	HasRegistrySecret bool                        `json:"hasRegistrySecret,omitempty"`
+	UseCentralChart   bool                        `json:"useCentralChart,omitempty"`
 }
 
 type InstrumentationParams struct {
@@ -412,7 +422,7 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 		params.CronJobs[k] = cj
 	}
 
-	basePath := "models/universal"
+	basePath := "models/central"
 
 	// 1. Walk the embedded directory and read all files
 	embeddedFiles := make(map[string][]byte)
@@ -442,21 +452,33 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 
 	// 2. Setup the output map
 	outputFiles := make(map[string][]byte)
+	useCentral := params.UseCentralChart && len(params.Subcomponents) == 0
 
-	// Copy ALL files (templates, Chart.yaml, etc) as-is, just replacing oldChartName
+	// Copy files (skip templates/ and files/ in lean central-chart mode)
 	for relPath, data := range embeddedFiles {
 		if relPath == "values.yaml" {
 			continue // handled separately
 		}
+		if useCentral && (relPath == ".helmignore" || strings.HasPrefix(relPath, "templates/") || strings.HasPrefix(relPath, "files/")) {
+			continue
+		}
 		content := replaceChartName(string(data), oldChartName, params.ChartName)
 
 		if relPath == "Chart.yaml" {
-			cv := config.GlobalEnvConfig.ChartVersion
-			if cv == "" {
-				cv = "0.1.0"
+			if useCentral {
+				// Keep the central chart's version from models/central/Chart.yaml (unless explicitly overridden)
+				if cv := config.GlobalEnvConfig.CentralChartVersion; cv != "" {
+					content = regexp.MustCompile(`(?m)^version:.*$`).ReplaceAllString(content, "version: "+cv)
+					content = regexp.MustCompile(`(?m)^appVersion:.*$`).ReplaceAllString(content, "appVersion: "+cv)
+				}
+			} else {
+				cv := config.GlobalEnvConfig.ChartVersion
+				if cv == "" {
+					cv = "0.1.0"
+				}
+				content = regexp.MustCompile(`(?m)^version:.*$`).ReplaceAllString(content, "version: "+cv)
+				content = regexp.MustCompile(`(?m)^appVersion:.*$`).ReplaceAllString(content, "appVersion: "+cv)
 			}
-			content = regexp.MustCompile(`(?m)^version:.*$`).ReplaceAllString(content, "version: "+cv)
-			content = regexp.MustCompile(`(?m)^appVersion:.*$`).ReplaceAllString(content, "appVersion: "+cv)
 
 			if params.DevRepoURL != "" {
 				content = strings.Replace(content, "sources: []", "sources:\n  - \""+params.DevRepoURL+"\"", 1)
@@ -1103,11 +1125,13 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 	valuesStr = formatValues(valuesStr)
 	outputFiles["values-env.yaml"] = []byte(valuesStr)
 
-	customData, err := yaml.Marshal(&customNode)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal custom values: %w", err)
+	if !useCentral {
+		customData, err := yaml.Marshal(&customNode)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal custom values: %w", err)
+		}
+		outputFiles["values.yaml"] = customData
 	}
-	outputFiles["values.yaml"] = customData
 
 	// Process values-ca.yaml to generate matching components
 	if caData, ok := embeddedFiles["values-ca.yaml"]; ok {
@@ -1176,7 +1200,9 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 		}
 	}
 	outputFiles[".gitlab-ci.yml"] = roothelmify.GitLabCI
-	outputFiles["files/.gitkeep"] = []byte("")
+	if !useCentral {
+		outputFiles["files/.gitkeep"] = []byte("")
+	}
 
 	logrus.Infof("GenerateWizardChart complete for %s", params.ChartName)
 	return outputFiles, nil

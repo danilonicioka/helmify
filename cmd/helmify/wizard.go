@@ -20,7 +20,7 @@ func handleGenerateWizard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var params helm.WizardParams
+	params := helm.WizardParams{UseCentralChart: true}
 	if err := json.NewDecoder(r.Body).Decode(&params); err != nil {
 		logrus.WithError(err).Error("Failed to parse request body")
 		sendError(w, fmt.Sprintf("Invalid JSON request: %v", err), http.StatusBadRequest)
@@ -76,7 +76,7 @@ func handlePreviewWizard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var params helm.WizardParams
+	params := helm.WizardParams{UseCentralChart: true}
 	if err := json.NewDecoder(r.Body).Decode(&params); err != nil {
 		logrus.WithError(err).Error("Failed to parse request body")
 		sendError(w, fmt.Sprintf("Invalid JSON request: %v", err), http.StatusBadRequest)

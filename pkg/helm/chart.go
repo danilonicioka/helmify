@@ -531,10 +531,10 @@ func generateValuesYAML(chartName string, values helmify.Values, certManagerAsSu
 		}
 	}
 
-	basePath := "models/universal"
+	basePath := "models/central"
 	oldChartName := "chart-model-single"
 	if compCount > 1 {
-		basePath = "models/universal"
+		basePath = "models/central"
 		oldChartName = "chart-model-multi"
 	}
 
@@ -734,9 +734,9 @@ func overwriteValuesFile(chartDir string, res []byte, chartName string, isMulti 
 	logrus.WithField("file", file).Info("overwritten")
 
 	fileDev := filepath.Join(chartDir, "values-ca.yaml")
-	basePath := "models/universal"
+	basePath := "models/central"
 	if isMulti {
-		basePath = "models/universal"
+		basePath = "models/central"
 	}
 	caData, err := roothelmify.ModelsFS.ReadFile(filepath.Join(basePath, "values-ca.yaml"))
 	if err == nil {

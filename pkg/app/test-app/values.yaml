@@ -107,16 +107,25 @@ deploys:
     vso:
       enabled: false
       role: "test-app-api-role"
-      path: "kv/data/test-app/api"
-      files: {}
+      secrets:
+        app:
+          enabled: true
+          path: "apps/test-app/api"
+          files: {}
+        infra:
+          enabled: true
+          path: "infra/test-app/api"
+          files: {}
 
     resources:
       limits:
-        cpu: 100m
+        cpu: 500m
         memory: 512Mi
+        ephemeral-storage: "1Gi"
       requests:
-        cpu: 30m
+        cpu: 100m
         memory: 256Mi
+        ephemeral-storage: "512Mi"
     autoscaling:
       enabled: false
       engine: ""
@@ -278,16 +287,25 @@ deploys:
     vso:
       enabled: false
       role: "test-app-app-role"
-      path: "kv/data/test-app/app"
-      files: {}
+      secrets:
+        app:
+          enabled: true
+          path: "apps/test-app/app"
+          files: {}
+        infra:
+          enabled: true
+          path: "infra/test-app/app"
+          files: {}
 
     resources:
       limits:
-        cpu: 100m
+        cpu: 500m
         memory: 512Mi
+        ephemeral-storage: "1Gi"
       requests:
-        cpu: 30m
+        cpu: 100m
         memory: 256Mi
+        ephemeral-storage: "512Mi"
     autoscaling:
       enabled: false
       engine: ""

@@ -5,8 +5,7 @@ global:
 deploys:
   api:
     config:
-      env:
-        TZ: "America/Belem"
+      env: {}
 myapp:
   config:
     env:

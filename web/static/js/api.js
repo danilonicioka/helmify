@@ -106,15 +106,20 @@
                     renderFileTree();
 
                     // Render the currently selected file content
-                    if (isFirstLoad) {
-                        // Find first available file (prefer values.yaml)
-                        if (generatedFiles['values.yaml']) {
+                    if (isFirstLoad || !generatedFiles[activeFile]) {
+                        // Find first available file (prefer values-env.yaml, then values.yaml, then Chart.yaml)
+                        if (generatedFiles['values-env.yaml']) {
+                            activeFile = 'values-env.yaml';
+                        } else if (generatedFiles['values.yaml']) {
                             activeFile = 'values.yaml';
+                        } else if (generatedFiles['Chart.yaml']) {
+                            activeFile = 'Chart.yaml';
                         } else {
                             const keys = Object.keys(generatedFiles);
                             if (keys.length > 0) activeFile = keys[0];
                         }
                         isFirstLoad = false;
+                        renderFileTree();
                     }
 
                     renderActiveFileContent();

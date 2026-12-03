@@ -2,6 +2,6 @@ apiVersion: v2
 name: chart-model-multi
 description: A standardized multi-deployment model Helm chart for Organization applications.
 type: application
-version: 11.0.0
-appVersion: 11.0.0
+version: 1.0.0
+appVersion: 1.0.0
 sources: []

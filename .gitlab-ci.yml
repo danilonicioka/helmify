@@ -78,6 +78,54 @@ push-to-quay:
     - podman push "$IMAGE" --tls-verify=false
 
 # ---------------------------------------------------------------------------
+# Stage: Containerize (Publish Central Helm Chart as OCI Artifact to Quay)
+# ---------------------------------------------------------------------------
+push-chart-oci:
+  stage: containerize
+  image: tjpa-registry-quay-quay-enterprise.apps.ocp-hub.i.tj.pa.gov.br/devops/runner-tools:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - models/central/**/*
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - export CENTRAL_CHART_VERSION="$(grep -E '^[[:space:]]*version:[[:space:]]*' models/central/Chart.yaml | head -n1 | sed -E 's/^[[:space:]]*version:[[:space:]]*//')"
+    - echo "Empacotando chart central versão ${CENTRAL_CHART_VERSION}..."
+    - rm -rf /tmp/central
+    - cp -r models/central /tmp/central
+    - sed -i -E 's/^name:[[:space:]]*.*/name: central/' /tmp/central/Chart.yaml
+    - |
+      cat <<'EOF' > /tmp/central/values.yaml
+      kubernetesClusterDomain: cluster.local
+      nameOverride: ""
+      fullnameOverride: ""
+      appVersion: ""
+      allowedWorkloads: {}
+      global:
+        config:
+          env:
+            TZ: "America/Belem"
+        secrets:
+          env: {}
+        imageCredentials:
+          create: false
+          registries: {}
+      shared:
+        config:
+          env: {}
+          files: {}
+        secrets:
+          env: {}
+          files: {}
+      deploys: {}
+      cronjobs: {}
+      EOF
+    - helm package /tmp/central --version "${CENTRAL_CHART_VERSION}" -d /tmp
+    - helm registry login "${QUAY_URL}" -u "${QUAY_USER}" -p "${QUAY_PASS}" --insecure
+    - helm push "/tmp/central-${CENTRAL_CHART_VERSION}.tgz" "oci://${QUAY_URL}/helm" --insecure-skip-tls-verify
+    - echo "✅ Chart central:${CENTRAL_CHART_VERSION} publicado em oci://${QUAY_URL}/helm/central"
+
+# ---------------------------------------------------------------------------
 # Stage: Deploy (Direct GitOps Update for ArgoCD)
 # ---------------------------------------------------------------------------
 update-chart:

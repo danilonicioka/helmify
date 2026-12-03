@@ -57,7 +57,7 @@ spec:
           {{- end }}
           containers:
             - name: cronjob
-              image: "{{ $comp.image.repository }}:{{ $comp.image.tag | default $.Chart.AppVersion }}"
+              image: "{{ $comp.image.repository }}:{{ $comp.image.tag | default (include "chart-model-multi.defaultImageTag" $) }}"
               imagePullPolicy: {{ $comp.image.pullPolicy }}
               {{- if $comp.command }}
               command:
@@ -411,7 +411,7 @@ spec:
   method: kubernetes
   mount: {{ $comp.vso.mount | default "kubernetes" }}
   kubernetes:
-    role: {{ $comp.vso.role | quote }}
+    role: {{ $comp.vso.role | default (printf "%s-role" (include "chart-model-multi.fullname" $)) | quote }}
     serviceAccount: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-sa
     audiences:
       - vault

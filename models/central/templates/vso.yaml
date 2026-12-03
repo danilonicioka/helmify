@@ -19,7 +19,7 @@ spec:
   method: kubernetes
   mount: {{ $comp.vso.mount | default "kubernetes" }}
   kubernetes:
-    role: {{ $comp.vso.role | quote }}
+    role: {{ $comp.vso.role | default (printf "%s-role" (include "chart-model-multi.fullname" $)) | quote }}
     serviceAccount: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-sa
 {{- if $comp.vso.secrets }}
 {{- range $secName, $sec := $comp.vso.secrets }}

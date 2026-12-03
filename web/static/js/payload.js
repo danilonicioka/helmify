@@ -192,9 +192,11 @@
                     deploys[name] = comp;
                 }
             });
+            const useCentralEl = document.getElementById('optUseCentralChart');
             const payload = {
                 chartName: document.getElementById('chartName').value || 'chart-model',
                 devRepoUrl: document.getElementById('devRepoUrl').value || `https://${window.ENV?.DevRepo || '{{DEV_REPO}}'}/devops/my-app.git`,
+                useCentralChart: useCentralEl ? useCentralEl.checked : true,
                 globalConfig: globalConfig,
                 globalSecret: globalSecret,
                 deployments: deploys,

@@ -279,6 +279,11 @@ func parseConfig(r *http.Request) config.Config {
 	conf.AddWebhookOption, _ = strconv.ParseBool(r.Header.Get("X-Add-Webhook-Option"))
 	conf.OptionalCRDs, _ = strconv.ParseBool(r.Header.Get("X-Optional-Crds"))
 	conf.GenerateAllTemplates, _ = strconv.ParseBool(r.Header.Get("X-Generate-All-Templates"))
+	if val := r.Header.Get("X-Use-Central-Chart"); val != "" {
+		conf.UseCentralChart, _ = strconv.ParseBool(val)
+	} else {
+		conf.UseCentralChart = true
+	}
 	conf.CertManagerVersion = r.Header.Get("X-Cert-Manager-Version")
 	if conf.CertManagerVersion == "" {
 		conf.CertManagerVersion = "v1.11.0"

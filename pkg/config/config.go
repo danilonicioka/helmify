@@ -49,6 +49,8 @@ type Config struct {
 	DevRepoURL string
 	// GenerateAllTemplates - Enable the generation of all default templates (CM, Secret, Routes) for all components
 	GenerateAllTemplates bool
+	// UseCentralChart - Generate lean chart repository referencing the centralized OCI chart (no templates/ copied)
+	UseCentralChart bool
 }
 
 func (c *Config) Validate() error {

@@ -49,11 +49,12 @@ func ExtractWizardParams(reader io.Reader, conf config.Config) (WizardParams, er
 	streamedObjects := decoder.Decode(stop, reader)
 
 	params := WizardParams{
-		ChartName:    conf.ChartName,
-		DevRepoURL:   conf.DevRepoURL,
-		Deployments:  make(map[string]DeploymentParams),
-		GlobalConfig: make(map[string]string),
-		GlobalSecret: make(map[string]string),
+		ChartName:       conf.ChartName,
+		DevRepoURL:      conf.DevRepoURL,
+		UseCentralChart: conf.UseCentralChart,
+		Deployments:     make(map[string]DeploymentParams),
+		GlobalConfig:    make(map[string]string),
+		GlobalSecret:    make(map[string]string),
 	}
 
 	var objects []*unstructured.Unstructured

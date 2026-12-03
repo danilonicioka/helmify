@@ -78,6 +78,7 @@ spec:
                 'X-Cert-Manager-Subchart': 'false',
                 'X-Add-Webhook-Option': 'false',
                 'X-Optional-Crds': 'false',
+                'X-Use-Central-Chart': document.getElementById('optUseCentralChart').checked ? 'true' : 'false',
                 'X-Generate-All-Templates': document.getElementById('optGenerateAllTemplates').checked ? 'true' : 'false',
                 'X-Dev-Repo-Url': document.getElementById('devRepoUrl').value.trim()
             };
@@ -160,6 +161,8 @@ spec:
 
             // Sort lists
             rootFiles.sort((a, b) => {
+                if (a === 'values-env.yaml') return -1;
+                if (b === 'values-env.yaml') return 1;
                 if (a === 'values.yaml') return -1;
                 if (b === 'values.yaml') return 1;
                 if (a === 'Chart.yaml') return -1;
@@ -316,6 +319,7 @@ spec:
         }
 
         // Event listeners for settings change
+        document.getElementById('optUseCentralChart').addEventListener('change', debouncedUpdatePreview);
         document.getElementById('optGenerateAllTemplates').addEventListener('change', debouncedUpdatePreview);
         document.getElementById('chartName').addEventListener('input', debouncedUpdatePreview);
         document.getElementById('devRepoUrl').addEventListener('input', debouncedUpdatePreview);

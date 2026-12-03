@@ -28,7 +28,7 @@ data:
     {{- $config.content | nindent 4 }}
 {{- else }}
   {{ $filename }}: |-
-{{ $.Files.Get (printf "files/%s" $filename) | indent 4 }}
+{{ include "chart-model-multi.getFile" (dict "context" $ "filename" $filename) | indent 4 }}
 {{- end }}
 {{- end }}
 {{- end }}

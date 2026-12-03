@@ -7,6 +7,7 @@ import (
 	"io"
 	"testing"
 
+	roothelmify "github.com/danilonicioka/helmify"
 	"github.com/stretchr/testify/assert"
 	"gopkg.in/yaml.v3"
 )
@@ -595,4 +596,92 @@ func TestInitAndExtraContainers_MappedToSimpleValues(t *testing.T) {
 	assert.True(t, ok)
 	assert.NotNil(t, envDbMigrate["resources"], "resources must be present in values-env.yaml for initContainers")
 	assert.Contains(t, valuesEnvYaml, "ephemeral-storage: 1Gi")
+}
+
+func TestGenerateWizardChart_CentralMode(t *testing.T) {
+	params := WizardParams{
+		ChartName:       "test-central-app",
+		DevRepoURL:      "http://gitlab.example.com/squad/test-central-app.git",
+		UseCentralChart: true,
+		Deployments: map[string]DeploymentParams{
+			"test-central-app": {
+				Replicas: intPtr(2),
+				Image: ImageParams{
+					Repository: "quay.io/my-org/test-central-app",
+					Tag:        "1.0.0",
+				},
+				Service: ServiceParams{
+					Port: intPtr(8080),
+				},
+			},
+		},
+	}
+
+	files, err := GenerateWizardChart(params)
+	assert.NoError(t, err)
+	assert.NotEmpty(t, files)
+
+	// Lean mode must include Chart.yaml, values-env.yaml, values-ca.yaml, .gitlab-ci.yml, README.md
+	assert.Contains(t, files, "Chart.yaml")
+	assert.Contains(t, files, "values-env.yaml")
+	assert.Contains(t, files, "values-ca.yaml")
+	assert.Contains(t, files, ".gitlab-ci.yml")
+	assert.Contains(t, files, "README.md")
+
+	// Lean mode must NOT include templates/, files/.gitkeep, or redundant values.yaml
+	assert.NotContains(t, files, "values.yaml")
+	assert.NotContains(t, files, "files/.gitkeep")
+	for name := range files {
+		assert.NotContains(t, name, "templates/", "central chart mode must not emit templates")
+	}
+
+	// Chart.yaml must preserve central chart version from models/central/Chart.yaml and include dev source repo
+	centralChartBytes, err := roothelmify.ModelsFS.ReadFile("models/central/Chart.yaml")
+	assert.NoError(t, err)
+	var centralMeta struct {
+		Version string `yaml:"version"`
+	}
+	assert.NoError(t, yaml.Unmarshal(centralChartBytes, &centralMeta))
+
+	chartStr := string(files["Chart.yaml"])
+	assert.Contains(t, chartStr, "name: test-central-app")
+	assert.Contains(t, chartStr, "version: "+centralMeta.Version)
+	assert.Contains(t, chartStr, "http://gitlab.example.com/squad/test-central-app.git")
+}
+
+func TestWriteTarGzStructure_CentralMode(t *testing.T) {
+	mockFiles := map[string][]byte{
+		"README.md":       []byte("readme content"),
+		".gitlab-ci.yml":  []byte("ci content"),
+		"values-env.yaml": []byte("env content"),
+		"values-ca.yaml":  []byte("ca content"),
+		"Chart.yaml":      []byte("chart content"),
+	}
+
+	var buf bytes.Buffer
+	err := WriteTarGz(mockFiles, "mychart", &buf)
+	assert.NoError(t, err)
+
+	gr, err := gzip.NewReader(&buf)
+	assert.NoError(t, err)
+	defer gr.Close()
+
+	tr := tar.NewReader(gr)
+	paths := make(map[string]bool)
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		assert.NoError(t, err)
+		paths[hdr.Name] = true
+	}
+
+	// All files must be at root (no chart/ directory)
+	assert.True(t, paths["README.md"])
+	assert.True(t, paths[".gitlab-ci.yml"])
+	assert.True(t, paths["values-env.yaml"])
+	assert.True(t, paths["values-ca.yaml"])
+	assert.True(t, paths["Chart.yaml"])
+	assert.False(t, paths["chart/Chart.yaml"])
 }

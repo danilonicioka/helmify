@@ -460,6 +460,13 @@
                         </tr>
 
                         <tr>
+                            <td class="param-name">X-Use-Central-Chart</td>
+                            <td class="param-type">boolean</td>
+                            <td>Generate a lean repository (<code>Chart.yaml</code>, <code>values-env.yaml</code>,
+                                <code>values-ca.yaml</code>, <code>.gitlab-ci.yml</code>) referencing the centralized OCI chart
+                                instead of copying <code>chart/templates/</code> (default: <code>true</code>).</td>
+                        </tr>
+                        <tr>
                             <td class="param-name">X-Generate-All-Templates</td>
                             <td class="param-type">boolean</td>
                             <td>Generate all standard boilerplate templates (CM, Secret, Routes) for all components
