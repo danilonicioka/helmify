@@ -93,7 +93,7 @@ push-chart-oci:
     - echo "Empacotando chart central versão ${CENTRAL_CHART_VERSION}..."
     - rm -rf /tmp/central
     - cp -r models/central /tmp/central
-    - sed -i -E 's/^name:[[:space:]]*.*/name: central/' /tmp/central/Chart.yaml
+    - "sed -i -E 's/^name:[[:space:]]*.*/name: central/' /tmp/central/Chart.yaml"
     - |
       cat <<'EOF' > /tmp/central/values.yaml
       kubernetesClusterDomain: cluster.local
