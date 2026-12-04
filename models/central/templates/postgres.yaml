@@ -4,9 +4,9 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres-cm
+  name: {{ include "chart-model-multi.fullname" . }}-postgres-cm
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
     {{- with .Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
@@ -19,13 +19,13 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres
+  name: {{ include "chart-model-multi.fullname" . }}-postgres
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
     {{- with .Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
-  {{- $annotations := include "<CHART_NAME>.component.annotations" (dict "context" . "component" "postgres") }}
+  {{- $annotations := include "chart-model-multi.component.annotations" (dict "context" . "component" "postgres") }}
   {{- if or $annotations .Values.postgres.annotations }}
   annotations:
     {{- if $annotations }}
@@ -47,7 +47,7 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      {{- include "<CHART_NAME>.component.selectorLabels" (dict "context" . "component" "postgres") | nindent 6 }}
+      {{- include "chart-model-multi.component.selectorLabels" (dict "context" . "component" "postgres") | nindent 6 }}
   template:
     metadata:
       annotations:
@@ -58,7 +58,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
-        {{- include "<CHART_NAME>.component.selectorLabels" (dict "context" . "component" "postgres") | nindent 8 }}
+        {{- include "chart-model-multi.component.selectorLabels" (dict "context" . "component" "postgres") | nindent 8 }}
         {{- with .Values.postgres.labels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -71,7 +71,7 @@ spec:
       {{- end }}
       {{- with .Values.global }}
       {{- if and .imageCredentials .imageCredentials.create }}
-        {{- $pullSecrets = append $pullSecrets (dict "name" (printf "%s-registry" (include "<CHART_NAME>.fullname" $))) }}
+        {{- $pullSecrets = append $pullSecrets (dict "name" (printf "%s-registry" (include "chart-model-multi.fullname" $))) }}
       {{- end }}
       {{- end }}
       {{- if gt (len $pullSecrets) 0 }}
@@ -79,9 +79,9 @@ spec:
         {{- toYaml $pullSecrets | nindent 8 }}
       {{- end }}
       {{- if and .Values.postgres.vso .Values.postgres.vso.enabled }}
-      serviceAccountName: {{ include "<CHART_NAME>.fullname" . }}-postgres-sa
+      serviceAccountName: {{ include "chart-model-multi.fullname" . }}-postgres-sa
       {{- else if .Values.serviceAccount }}
-      serviceAccountName: {{ include "<CHART_NAME>.serviceAccountName" . }}
+      serviceAccountName: {{ include "chart-model-multi.serviceAccountName" . }}
       {{- end }}
       containers:
         - name: postgres
@@ -136,37 +136,47 @@ spec:
           envFrom:
             {{- if $hasGlobalCM }}
             - configMapRef:
-                name: {{ include "<CHART_NAME>.fullname" . }}-global-cm
+                name: {{ include "chart-model-multi.fullname" . }}-global-cm
             {{- end }}
             {{- if $hasGlobalSecret }}
             - secretRef:
-                name: {{ include "<CHART_NAME>.fullname" . }}-global-secret
+                name: {{ include "chart-model-multi.fullname" . }}-global-secret
             {{- end }}
             {{- if $hasCompCM }}
             - configMapRef:
-                name: {{ include "<CHART_NAME>.fullname" . }}-postgres-cm
+                name: {{ include "chart-model-multi.fullname" . }}-postgres-cm
             {{- end }}
             {{- if $hasCompSecret }}
             - secretRef:
-                name: {{ include "<CHART_NAME>.fullname" . }}-postgres-secret
+                name: {{ include "chart-model-multi.fullname" . }}-postgres-secret
             {{- end }}
             {{- if $hasSharedCMEnv }}
             {{- range $item := .Values.postgres.shared.config.env }}
             {{- $iName := $item }}{{ if kindIs "map" $item }}{{ $iName = $item.name }}{{ end }}
             - configMapRef:
-                name: {{ include "<CHART_NAME>.fullname" $ }}-shared-{{ $iName | replace "." "-" | lower | trimAll "-" }}
+                name: {{ include "chart-model-multi.fullname" $ }}-shared-{{ $iName | replace "." "-" | lower | trimAll "-" }}
             {{- end }}
             {{- end }}
             {{- if $hasSharedSecEnv }}
             {{- range $item := .Values.postgres.shared.secrets.env }}
             {{- $iName := $item }}{{ if kindIs "map" $item }}{{ $iName = $item.name }}{{ end }}
             - secretRef:
-                name: {{ include "<CHART_NAME>.fullname" $ }}-shared-{{ $iName | replace "." "-" | lower | trimAll "-" }}
+                name: {{ include "chart-model-multi.fullname" $ }}-shared-{{ $iName | replace "." "-" | lower | trimAll "-" }}
             {{- end }}
             {{- end }}
             {{- if $hasVSO }}
+            {{- if .Values.postgres.vso.secrets }}
+            {{- range $secName, $sec := .Values.postgres.vso.secrets }}
+            {{- if and (ne $sec.enabled false) $sec.path (not $sec.files) }}
             - secretRef:
-                name: {{ include "<CHART_NAME>.fullname" . }}-postgres-vso-secret
+                name: {{ include "chart-model-multi.fullname" $ }}-postgres-vso-{{ $secName }}-secret
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.postgres.vso.path }}
+            - secretRef:
+                name: {{ include "chart-model-multi.fullname" . }}-postgres-vso-secret
+            {{- end }}
             {{- end }}
           {{- end }}
 
@@ -214,7 +224,15 @@ spec:
               {{- if and .files (not (empty .files)) }}{{ $hasSharedSecFiles = true }}{{ end }}
             {{- end }}
           {{- end }}
-          {{- $hasVsoFiles := and .Values.postgres.vso .Values.postgres.vso.enabled .Values.postgres.vso.files }}
+          {{- $hasVsoFiles := false }}
+          {{- if and .Values.postgres.vso .Values.postgres.vso.enabled }}
+            {{- if .Values.postgres.vso.files }}{{ $hasVsoFiles = true }}{{ end }}
+            {{- if .Values.postgres.vso.secrets }}
+              {{- range $secName, $sec := .Values.postgres.vso.secrets }}
+                {{- if and (ne $sec.enabled false) $sec.path $sec.files }}{{ $hasVsoFiles = true }}{{ end }}
+              {{- end }}
+            {{- end }}
+          {{- end }}
           {{- $hasVolumes := false }}
           {{- with .Values.postgres.volumes }}
             {{- range $vName, $v := . }}
@@ -306,10 +324,23 @@ spec:
             {{- end }}
             {{- end }}
             {{- if $hasVsoFiles }}
+            {{- if .Values.postgres.vso.secrets }}
+            {{- range $secName, $sec := .Values.postgres.vso.secrets }}
+            {{- if and (ne $sec.enabled false) $sec.path $sec.files }}
+            {{- range $filename, $fConfig := $sec.files }}
+            - name: vso-{{ $secName }}-files
+              mountPath: {{ $fConfig.mountPath | default (printf "/etc/vso/%s/%s" $secName $filename) }}
+              subPath: {{ $filename }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.postgres.vso.files }}
             {{- range $filename, $config := .Values.postgres.vso.files }}
             - name: vso-files
               mountPath: {{ $config.mountPath | default (printf "/etc/vso/%s" $filename) }}
               subPath: {{ $filename }}
+            {{- end }}
             {{- end }}
             {{- end }}
           {{- end }}
@@ -352,7 +383,7 @@ spec:
             claimName: {{ $vol.existingClaim }}
           {{- else }}
           persistentVolumeClaim:
-            claimName: {{ if eq $volName "data" }}{{ include "<CHART_NAME>.fullname" $ }}-postgres{{ else }}{{ include "<CHART_NAME>.fullname" $ }}-postgres-{{ $volName | replace "." "-" | lower | trimAll "-" }}{{ end }}
+            claimName: {{ if eq $volName "data" }}{{ include "chart-model-multi.fullname" $ }}-postgres{{ else }}{{ include "chart-model-multi.fullname" $ }}-postgres-{{ $volName | replace "." "-" | lower | trimAll "-" }}{{ end }}
           {{- end }}
         {{- end }}
         {{- end }}
@@ -362,18 +393,18 @@ spec:
           emptyDir: {}
           {{- else }}
           persistentVolumeClaim:
-            claimName: {{ include "<CHART_NAME>.fullname" $ }}-postgres
+            claimName: {{ include "chart-model-multi.fullname" $ }}-postgres
           {{- end }}
         {{- end }}
         {{- if $hasConfigFiles }}
         - name: config-files
           configMap:
-            name: {{ include "<CHART_NAME>.fullname" . }}-postgres-files-cm
+            name: {{ include "chart-model-multi.fullname" . }}-postgres-files-cm
         {{- end }}
         {{- if $hasSecretFiles }}
         - name: secret-files
           secret:
-            secretName: {{ include "<CHART_NAME>.fullname" . }}-postgres-files-secret
+            secretName: {{ include "chart-model-multi.fullname" . }}-postgres-files-secret
         {{- end }}
         {{- if $hasSharedCMFiles }}
         {{- range $item := .Values.postgres.shared.config.files }}
@@ -381,7 +412,7 @@ spec:
         {{- if kindIs "map" $item }}{{ $name = $item.name }}{{ end }}
         - name: shared-cm-{{ $name | replace "." "-" | lower | trimAll "-" }}
           configMap:
-            name: {{ include "<CHART_NAME>.fullname" $ }}-shared-{{ $name | replace "." "-" | lower | trimAll "-" }}
+            name: {{ include "chart-model-multi.fullname" $ }}-shared-{{ $name | replace "." "-" | lower | trimAll "-" }}
         {{- end }}
         {{- end }}
         {{- if $hasSharedSecFiles }}
@@ -390,13 +421,24 @@ spec:
         {{- if kindIs "map" $item }}{{ $name = $item.name }}{{ end }}
         - name: shared-sec-{{ $name | replace "." "-" | lower | trimAll "-" }}
           secret:
-            secretName: {{ include "<CHART_NAME>.fullname" $ }}-shared-{{ $name | replace "." "-" | lower | trimAll "-" }}
+            secretName: {{ include "chart-model-multi.fullname" $ }}-shared-{{ $name | replace "." "-" | lower | trimAll "-" }}
         {{- end }}
         {{- end }}
         {{- if and .Values.postgres.vso .Values.postgres.vso.enabled }}
+        {{- if .Values.postgres.vso.secrets }}
+        {{- range $secName, $sec := .Values.postgres.vso.secrets }}
+        {{- if and (ne $sec.enabled false) $sec.path $sec.files }}
+        - name: vso-{{ $secName }}-files
+          secret:
+            secretName: {{ include "chart-model-multi.fullname" $ }}-postgres-vso-{{ $secName }}-secret
+        {{- end }}
+        {{- end }}
+        {{- end }}
+        {{- if .Values.postgres.vso.files }}
         - name: vso-files
           secret:
-            secretName: {{ include "<CHART_NAME>.fullname" . }}-postgres-vso-secret
+            secretName: {{ include "chart-model-multi.fullname" . }}-postgres-vso-secret
+        {{- end }}
         {{- end }}
       {{- end }}
 
@@ -407,9 +449,9 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ if eq $volName "data" }}{{ include "<CHART_NAME>.fullname" $ }}-postgres{{ else }}{{ include "<CHART_NAME>.fullname" $ }}-postgres-{{ $volName | replace "." "-" | lower | trimAll "-" }}{{ end }}
+  name: {{ if eq $volName "data" }}{{ include "chart-model-multi.fullname" $ }}-postgres{{ else }}{{ include "chart-model-multi.fullname" $ }}-postgres-{{ $volName | replace "." "-" | lower | trimAll "-" }}{{ end }}
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" $ "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" $ "component" "postgres") | nindent 4 }}
     {{- with $.Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
@@ -433,9 +475,9 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres
+  name: {{ include "chart-model-multi.fullname" . }}-postgres
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
     {{- with .Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
@@ -459,9 +501,9 @@ spec:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres-secret
+  name: {{ include "chart-model-multi.fullname" . }}-postgres-secret
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
     {{- with .Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
@@ -478,9 +520,9 @@ data:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" $ }}-postgres
+  name: {{ include "chart-model-multi.fullname" $ }}-postgres
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" $ "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" $ "component" "postgres") | nindent 4 }}
     {{- with $.Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
@@ -496,7 +538,7 @@ spec:
     {{- end }}
   {{- end }}
   selector:
-    {{- include "<CHART_NAME>.component.selectorLabels" (dict "context" $ "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.selectorLabels" (dict "context" $ "component" "postgres") | nindent 4 }}
 {{- end }}
 {{- end }}
 
@@ -505,9 +547,9 @@ spec:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres-files-cm
+  name: {{ include "chart-model-multi.fullname" . }}-postgres-files-cm
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
     {{- with .Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
@@ -523,9 +565,9 @@ data:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres-files-secret
+  name: {{ include "chart-model-multi.fullname" . }}-postgres-files-secret
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
     {{- with .Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
@@ -541,43 +583,73 @@ data:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres-sa
+  name: {{ include "chart-model-multi.fullname" . }}-postgres-sa
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultAuth
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres-vault-auth
+  name: {{ include "chart-model-multi.fullname" . }}-postgres-vault-auth
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
 spec:
   method: kubernetes
-  mount: kubernetes
+  mount: {{ .Values.postgres.vso.mount | default "kubernetes" }}
   kubernetes:
-    role: {{ .Values.postgres.vso.role | quote }}
-    serviceAccount: {{ include "<CHART_NAME>.fullname" . }}-postgres-sa
+    role: {{ .Values.postgres.vso.role | default (printf "%s-role" (include "chart-model-multi.fullname" .)) | quote }}
+    serviceAccount: {{ include "chart-model-multi.fullname" . }}-postgres-sa
+{{- if .Values.postgres.vso.secrets }}
+{{- range $secName, $sec := .Values.postgres.vso.secrets }}
+{{- if and (ne $sec.enabled false) $sec.path }}
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
-  name: {{ include "<CHART_NAME>.fullname" . }}-postgres-vso-secret-obj
+  name: {{ include "chart-model-multi.fullname" $ }}-postgres-vso-{{ $secName }}-secret-obj
   labels:
-    {{- include "<CHART_NAME>.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
-    {{- with .Values.postgres.labels }}
+    {{- include "chart-model-multi.component.labels" (dict "context" $ "component" "postgres") | nindent 4 }}
+    {{- with $.Values.postgres.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
-  vaultAuthRef: {{ include "<CHART_NAME>.fullname" . }}-postgres-vault-auth
-  type: kv-v2
-  mount: kv
-  path: {{ .Values.postgres.vso.path | quote }}
+  vaultAuthRef: {{ include "chart-model-multi.fullname" $ }}-postgres-vault-auth
+  type: {{ $sec.type | default "kv-v2" }}
+  mount: {{ $sec.mount | default $.Values.postgres.vso.secretMount | default "kv" }}
+  path: {{ $sec.path | trimPrefix "kv/data/" | quote }}
   destination:
-    name: {{ include "<CHART_NAME>.fullname" . }}-postgres-vso-secret
+    name: {{ include "chart-model-multi.fullname" $ }}-postgres-vso-{{ $secName }}-secret
     create: true
   refreshAfter: 60s
   rolloutRestartTargets:
     - kind: Deployment
-      name: {{ include "<CHART_NAME>.fullname" . }}-postgres
+      name: {{ include "chart-model-multi.fullname" $ }}-postgres
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if .Values.postgres.vso.path }}
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: {{ include "chart-model-multi.fullname" . }}-postgres-vso-secret-obj
+  labels:
+    {{- include "chart-model-multi.component.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+    {{- with .Values.postgres.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  vaultAuthRef: {{ include "chart-model-multi.fullname" . }}-postgres-vault-auth
+  type: kv-v2
+  mount: {{ .Values.postgres.vso.secretMount | default "kv" }}
+  path: {{ .Values.postgres.vso.path | trimPrefix "kv/data/" | quote }}
+  destination:
+    name: {{ include "chart-model-multi.fullname" . }}-postgres-vso-secret
+    create: true
+  refreshAfter: 60s
+  rolloutRestartTargets:
+    - kind: Deployment
+      name: {{ include "chart-model-multi.fullname" . }}-postgres
+{{- end }}
 {{- end }}
 {{- end }}

@@ -113,7 +113,7 @@ func WriteTarGz(files map[string][]byte, chartName string, w io.Writer) error {
 func GetModelDefaults() (map[string]interface{}, error) {
 	basePath := "models/central"
 
-	data, err := roothelmify.ModelsFS.ReadFile(filepath.Join(basePath, "values.yaml"))
+	data, err := roothelmify.ModelsFS.ReadFile(filepath.Join(basePath, "values-template.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -452,11 +452,11 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 
 	// 2. Setup the output map
 	outputFiles := make(map[string][]byte)
-	useCentral := params.UseCentralChart && len(params.Subcomponents) == 0
+	useCentral := params.UseCentralChart
 
 	// Copy files (skip templates/ and files/ in lean central-chart mode)
 	for relPath, data := range embeddedFiles {
-		if relPath == "values.yaml" {
+		if relPath == "values.yaml" || relPath == "values-template.yaml" {
 			continue // handled separately
 		}
 		if useCentral && (relPath == ".helmignore" || strings.HasPrefix(relPath, "templates/") || strings.HasPrefix(relPath, "files/")) {
@@ -487,25 +487,30 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 		outputFiles[relPath] = []byte(content)
 	}
 
-	// Inject subcomponent templates
-	for _, sub := range params.Subcomponents {
-		subPath := fmt.Sprintf("models/subcomponents/%s/templates", sub)
-		_ = fs.WalkDir(roothelmify.ModelsFS, subPath, func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
+	// Inject any additional subcomponent templates (only in legacy non-central mode; postgres/redis are already in models/central/templates)
+	if !useCentral {
+		for _, sub := range params.Subcomponents {
+			subPath := fmt.Sprintf("models/subcomponents/%s/templates", sub)
+			_ = fs.WalkDir(roothelmify.ModelsFS, subPath, func(path string, d fs.DirEntry, err error) error {
+				if err != nil || d.IsDir() {
+					return nil
+				}
+				data, err := roothelmify.ModelsFS.ReadFile(path)
+				if err == nil {
+					outRelPath := filepath.Join("templates", filepath.Base(path))
+					content := strings.ReplaceAll(string(data), "<CHART_NAME>", params.ChartName)
+					outputFiles[outRelPath] = []byte(content)
+				}
 				return nil
-			}
-			data, err := roothelmify.ModelsFS.ReadFile(path)
-			if err == nil {
-				outRelPath := filepath.Join("templates", filepath.Base(path))
-				content := strings.ReplaceAll(string(data), "<CHART_NAME>", params.ChartName)
-				outputFiles[outRelPath] = []byte(content)
-			}
-			return nil
-		})
+			})
+		}
 	}
 
-	// 3. Process values.yaml
-	valuesData := embeddedFiles["values.yaml"]
+	// 3. Process values-template.yaml (generator skeleton with defaults and comments)
+	valuesData := embeddedFiles["values-template.yaml"]
+	if len(valuesData) == 0 {
+		valuesData = embeddedFiles["values.yaml"]
+	}
 	var rootNode yaml.Node
 	if err := yaml.Unmarshal(valuesData, &rootNode); err != nil {
 		return nil, fmt.Errorf("failed to parse values.yaml: %w", err)
@@ -1006,7 +1011,16 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 	for _, sub := range params.Subcomponents {
 		if sub != "cronjob" {
 			_ = setYamlPath(&customNode, []string{sub, "enabled"}, true)
-			if sub == "postgres" {
+			if subData, ok := params.SubcomponentsData[sub].(map[string]interface{}); ok {
+				if img, ok := subData["image"].(map[string]interface{}); ok {
+					if repo, ok := img["repository"].(string); ok && repo != "" {
+						_ = setYamlPath(&customNode, []string{sub, "image", "repository"}, repo)
+					}
+					if tag, ok := img["tag"].(string); ok && tag != "" {
+						_ = setYamlPath(&customNode, []string{sub, "image", "tag"}, tag)
+					}
+				}
+			} else if sub == "postgres" {
 				_ = setYamlPath(&customNode, []string{sub, "image", "repository"}, "tjpa-registry-quay-quay-enterprise.apps.ocp-hub.i.tj.pa.gov.br/devops/postgres")
 				_ = setYamlPath(&customNode, []string{sub, "image", "tag"}, "16-alpine")
 			} else if sub == "redis" {
@@ -1118,6 +1132,19 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 		snippetPath := fmt.Sprintf("models/subcomponents/%s/values-snippet.yaml", sub)
 		if data, err := roothelmify.ModelsFS.ReadFile(snippetPath); err == nil {
 			snippetStr := strings.ReplaceAll(string(data), "<CHART_NAME>", params.ChartName)
+			if subData, ok := params.SubcomponentsData[sub].(map[string]interface{}); ok && len(subData) > 0 {
+				var subNode yaml.Node
+				if err := yaml.Unmarshal([]byte(snippetStr), &subNode); err == nil {
+					applySubcomponentOverrides(&subNode, sub, subData)
+					setBlockStyle(&subNode)
+					var subBuf bytes.Buffer
+					subEnc := yaml.NewEncoder(&subBuf)
+					subEnc.SetIndent(2)
+					if err := subEnc.Encode(&subNode); err == nil {
+						snippetStr = subBuf.String()
+					}
+				}
+			}
 			valuesStr += "\n" + snippetStr
 		}
 	}
@@ -1206,6 +1233,22 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 
 	logrus.Infof("GenerateWizardChart complete for %s", params.ChartName)
 	return outputFiles, nil
+}
+
+// applySubcomponentOverrides recursively merges extracted subcomponent values into its YAML snippet node.
+func applySubcomponentOverrides(doc *yaml.Node, subName string, overrides map[string]interface{}) {
+	var walk func(prefix []string, m map[string]interface{})
+	walk = func(prefix []string, m map[string]interface{}) {
+		for k, v := range m {
+			nextPath := append(append([]string{}, prefix...), k)
+			if nested, ok := v.(map[string]interface{}); ok && len(nested) > 0 && k != "env" && k != "files" && k != "labels" && k != "annotations" && k != "nodeSelector" && k != "ports" {
+				walk(nextPath, nested)
+			} else {
+				_ = setYamlPath(doc, nextPath, v)
+			}
+		}
+	}
+	walk([]string{subName}, overrides)
 }
 
 var formatBlocks = []string{"imagePullSecrets:", "replicas:", "labels:", "cm:", "secret:", "vso:", "resources:", "route:", "routes:", "service:", "persistence:", "volumes:", "startupProbe:", "livenessProbe:", "readinessProbe:", "strategy:", "terminationGracePeriodSeconds:", "nodeSelector:", "tolerations:", "affinity:"}

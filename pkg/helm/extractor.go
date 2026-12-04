@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	roothelmify "github.com/danilonicioka/helmify"
 	"github.com/danilonicioka/helmify/pkg/config"
 	"github.com/sirupsen/logrus"
 	"github.com/danilonicioka/helmify/pkg/decoder"
@@ -1074,6 +1075,126 @@ func ExtractWizardParams(reader io.Reader, conf config.Config) (WizardParams, er
 		}
 	}
 
+	// Intercept known subcomponents (e.g., postgres, redis from models/subcomponents/*) by component name
+	// and promote them to top-level root keys instead of nesting under deploys:
+	knownSubcomponents := make(map[string]bool)
+	if entries, err := roothelmify.ModelsFS.ReadDir("models/subcomponents"); err == nil {
+		for _, e := range entries {
+			if e.IsDir() {
+				knownSubcomponents[strings.ToLower(e.Name())] = true
+			}
+		}
+	}
+	for compName, depParams := range params.Deployments {
+		subKey := strings.ToLower(compName)
+		if !knownSubcomponents[subKey] {
+			continue
+		}
+		foundSub := false
+		for _, s := range params.Subcomponents {
+			if s == subKey {
+				foundSub = true
+				break
+			}
+		}
+		if !foundSub {
+			params.Subcomponents = append(params.Subcomponents, subKey)
+		}
+		if params.SubcomponentsData == nil {
+			params.SubcomponentsData = make(map[string]interface{})
+		}
+		subData := map[string]interface{}{
+			"enabled": true,
+		}
+		if depParams.Replicas != nil {
+			subData["replicas"] = *depParams.Replicas
+		}
+		imgMap := map[string]interface{}{}
+		if depParams.Image.Repository != "" {
+			imgMap["repository"] = depParams.Image.Repository
+		}
+		if depParams.Image.Tag != "" {
+			imgMap["tag"] = depParams.Image.Tag
+		}
+		if depParams.Image.PullPolicy != "" {
+			imgMap["pullPolicy"] = depParams.Image.PullPolicy
+		}
+		if len(imgMap) > 0 {
+			subData["image"] = imgMap
+		}
+		if len(depParams.Command) > 0 {
+			subData["command"] = depParams.Command
+		}
+		if len(depParams.Args) > 0 {
+			subData["args"] = depParams.Args
+		}
+		if len(depParams.Labels) > 0 {
+			subData["labels"] = depParams.Labels
+		}
+		if len(depParams.Annotations) > 0 {
+			subData["annotations"] = depParams.Annotations
+		}
+		if depParams.Config != nil {
+			cfgMap := map[string]interface{}{}
+			if len(depParams.Config.Env) > 0 {
+				cfgMap["env"] = depParams.Config.Env
+			}
+			if len(depParams.Config.Files) > 0 {
+				cfgMap["files"] = depParams.Config.Files
+			}
+			if len(cfgMap) > 0 {
+				subData["config"] = cfgMap
+			}
+		}
+		if depParams.Secrets != nil {
+			secMap := map[string]interface{}{}
+			if len(depParams.Secrets.Env) > 0 {
+				secMap["env"] = depParams.Secrets.Env
+			}
+			if len(depParams.Secrets.Files) > 0 {
+				secMap["files"] = depParams.Secrets.Files
+			}
+			if len(secMap) > 0 {
+				subData["secrets"] = secMap
+			}
+		}
+		if len(depParams.Service.Ports) > 0 {
+			portsMap := map[string]interface{}{}
+			for pName, p := range depParams.Service.Ports {
+				pm := map[string]interface{}{"port": p.Port}
+				if p.ContainerPort > 0 && p.ContainerPort != p.Port {
+					pm["containerPort"] = p.ContainerPort
+				}
+				if p.Protocol != "" && p.Protocol != "TCP" {
+					pm["protocol"] = p.Protocol
+				}
+				portsMap[pName] = pm
+			}
+			subData["service"] = map[string]interface{}{
+				"enabled": true,
+				"ports":   portsMap,
+			}
+		}
+		if depParams.Resources != nil {
+			ensureEphemeralStorageDefaults(depParams.Resources)
+			subData["resources"] = depParams.Resources
+		}
+		if depParams.Probes != nil {
+			subData["probes"] = depParams.Probes
+		}
+		if len(depParams.Volumes) > 0 {
+			subData["volumes"] = depParams.Volumes
+		}
+		if depParams.Strategy != nil {
+			subData["strategy"] = depParams.Strategy
+		}
+		if depParams.Scheduling != nil {
+			subData["scheduling"] = depParams.Scheduling
+		}
+		params.SubcomponentsData[subKey] = subData
+		delete(params.Deployments, compName)
+	}
+
 	// Auto-detect components without ports or services and disable service
 	for compName, depParams := range params.Deployments {
 		if len(depParams.Service.Ports) == 0 && (depParams.Service.Port == nil || *depParams.Service.Port == 0) {
@@ -1096,7 +1217,7 @@ func ExtractWizardParams(reader io.Reader, conf config.Config) (WizardParams, er
 			delete(params.Deployments, oldKey)
 		}
 	} else if len(params.Deployments) > 1 {
-	} else {
+	} else if len(params.Subcomponents) == 0 && len(params.CronJobs) == 0 {
 		return params, fmt.Errorf("no valid Kubernetes Deployments found in input (ensure your manifests are correct and contain at least one Deployment)")
 	}
 

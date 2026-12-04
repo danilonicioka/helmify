@@ -538,7 +538,7 @@ func generateValuesYAML(chartName string, values helmify.Values, certManagerAsSu
 		oldChartName = "chart-model-multi"
 	}
 
-	valuesData, err := roothelmify.ModelsFS.ReadFile(filepath.Join(basePath, "values.yaml"))
+	valuesData, err := roothelmify.ModelsFS.ReadFile(filepath.Join(basePath, "values-template.yaml"))
 	if err != nil {
 		return nil, err
 	}

@@ -38,9 +38,10 @@ postgres:
 
   vso:
     enabled: false
-    role: "<CHART_NAME>-postgres-role"
-    path: "infra/<CHART_NAME>/postgres"
-    files: {}
+    role: "<CHART_NAME>-role"
+    secrets:
+      infra:
+        path: "kv/data/infra/<CHART_NAME>-postgres"
 
   service:
     enabled: true

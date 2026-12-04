@@ -33,9 +33,10 @@ redis:
 
   vso:
     enabled: false
-    role: "<CHART_NAME>-redis-role"
-    path: "infra/<CHART_NAME>/redis"
-    files: {}
+    role: "<CHART_NAME>-role"
+    secrets:
+      infra:
+        path: "kv/data/infra/<CHART_NAME>-redis"
 
   service:
     enabled: true

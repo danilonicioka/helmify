@@ -18,3 +18,7 @@
 .idea/
 *.tmproj
 .vscode/
+# Helmify generator-only files (excluded from packaged central OCI chart)
+values-template.yaml
+values-ca.yaml
+files/

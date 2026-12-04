@@ -1104,7 +1104,7 @@ deploys:
 	valuesFile := filepath.Join(t.TempDir(), "values-test.yaml")
 	assert.NoError(t, os.WriteFile(valuesFile, []byte(testValues), 0644))
 
-	cmd := exec.Command("helm", "template", "myrelease", chartDir, "-f", valuesFile)
+	cmd := exec.Command("helm", "template", "myrelease", chartDir, "-f", filepath.Join(chartDir, "values-template.yaml"), "-f", valuesFile)
 	out, err := cmd.CombinedOutput()
 	assert.NoError(t, err, "helm template should succeed: %s", string(out))
 
@@ -1134,7 +1134,7 @@ deploys:
 func TestUniversalModelEphemeralStorage(t *testing.T) {
 	chartDir := "../../models/central"
 
-	cmd := exec.Command("helm", "template", "test-storage", chartDir)
+	cmd := exec.Command("helm", "template", "test-storage", chartDir, "-f", filepath.Join(chartDir, "values-template.yaml"))
 	out, err := cmd.CombinedOutput()
 	assert.NoError(t, err, "helm template should succeed: %s", string(out))
 
