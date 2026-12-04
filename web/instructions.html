@@ -439,6 +439,25 @@
                 <div class="section-title">Base URL</div>
                 <p>When running the container locally or in OpenShift, endpoints are exposed relative to your host URL
                     (e.g. <code>http://localhost:8080</code>).</p>
+
+                <div class="section-title">Validating Values Against the Central OCI Chart</div>
+                <p>When using the lean central-chart mode (where <code>chart/templates/</code> is not stored in the
+                    application repository), you can validate any <code>values-&lt;env&gt;.yaml</code> locally against
+                    any published version of the <code>central</code> chart in Quay:</p>
+                <div class="code-block-container">
+                    <div class="code-block-header">
+                        <span>Bash (helm template via OCI)</span>
+                        <button class="btn-copy" onclick="copyCode(this)">Copy</button>
+                    </div>
+                    <pre><code># 1. Authenticate to Quay (first time only)
+helm registry login {{.Registry}} --insecure
+
+# 2. Render &amp; validate values against a specific central chart version
+helm template my-app oci://{{.Registry}}/helm/central \
+  --version 1.0.0 \
+  -f values-prd.yaml \
+  --insecure-skip-tls-verify</code></pre>
+                </div>
             </div>
 
             <!-- SECTION: POST GENERATE -->
