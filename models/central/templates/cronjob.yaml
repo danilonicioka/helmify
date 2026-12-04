@@ -329,7 +329,7 @@ spec:
           {{- end }}
 {{- end }}
 
-{{ if and $comp.enabled $comp.config $comp.config.files (not (empty $comp.config.files)) }}
+{{ if and (ne $comp.enabled false) $comp.config $comp.config.files (not (empty $comp.config.files)) }}
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -344,7 +344,7 @@ data:
   {{- end }}
 {{- end }}
 
-{{ if and $comp.enabled $comp.config $comp.config.env (not (empty $comp.config.env)) }}
+{{ if and (ne $comp.enabled false) $comp.config $comp.config.env (not (empty $comp.config.env)) }}
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -358,7 +358,7 @@ data:
   {{- end }}
 {{- end }}
 
-{{ if and $comp.enabled $comp.secrets $comp.secrets.files (not (empty $comp.secrets.files)) }}
+{{ if and (ne $comp.enabled false) $comp.secrets $comp.secrets.files (not (empty $comp.secrets.files)) }}
 ---
 apiVersion: v1
 kind: Secret
@@ -374,7 +374,7 @@ stringData:
   {{- end }}
 {{- end }}
 
-{{ if and $comp.enabled $comp.secrets $comp.secrets.env (not (empty $comp.secrets.env)) }}
+{{ if and (ne $comp.enabled false) $comp.secrets $comp.secrets.env (not (empty $comp.secrets.env)) }}
 ---
 apiVersion: v1
 kind: Secret
@@ -389,7 +389,7 @@ stringData:
   {{- end }}
 {{- end }}
 
-{{ if and $comp.enabled $comp.vso $comp.vso.enabled }}
+{{ if and (ne $comp.enabled false) $comp.vso $comp.vso.enabled }}
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -399,7 +399,7 @@ metadata:
     {{- include "chart-model-multi.component.labels" (dict "context" $ "component" $compName) | nindent 4 }}
 {{- end }}
 
-{{ if and $comp.enabled $comp.vso $comp.vso.enabled }}
+{{ if and (ne $comp.enabled false) $comp.vso $comp.vso.enabled }}
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultAuth
