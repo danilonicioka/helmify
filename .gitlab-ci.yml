@@ -97,7 +97,15 @@ push-chart-oci:
     - helm package /tmp/central --version "${CENTRAL_CHART_VERSION}" -d /tmp
     - helm registry login "${QUAY_URL}" -u "${QUAY_USER}" -p "${QUAY_PASS}" --insecure
     - helm push "/tmp/central-${CENTRAL_CHART_VERSION}.tgz" "oci://${QUAY_URL}/helm" --insecure-skip-tls-verify
-    - echo "✅ Chart central:${CENTRAL_CHART_VERSION} publicado em oci://${QUAY_URL}/helm/central"
+    - |
+      skopeo copy \
+        --src-creds="${QUAY_USER}:${QUAY_PASS}" \
+        --dest-creds="${QUAY_USER}:${QUAY_PASS}" \
+        --src-tls-verify=false \
+        --dest-tls-verify=false \
+        "docker://${QUAY_URL}/helm/central:${CENTRAL_CHART_VERSION}" \
+        "docker://${QUAY_URL}/helm/central:latest"
+    - echo "✅ Chart central:${CENTRAL_CHART_VERSION} e central:latest publicados em oci://${QUAY_URL}/helm/central"
 
 # ---------------------------------------------------------------------------
 # Stage: Deploy (Direct GitOps Update for ArgoCD)
