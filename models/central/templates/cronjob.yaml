@@ -155,10 +155,6 @@ spec:
                 {{- end }}
                 {{- end }}
                 {{- end }}
-                {{- if $comp.vso.path }}
-                - secretRef:
-                    name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-secret
-                {{- end }}
                 {{- end }}
               {{- end }}
               {{- if $comp.resources }}
@@ -358,16 +354,6 @@ spec:
                     path: {{ $filename }}
             {{- end }}
             {{- end }}
-            {{- end }}
-            {{- end }}
-            {{- if and $comp.vso $comp.vso.enabled (or $comp.vso.files $comp.vso.secretFiles) }}
-            {{- range $filename, $config := ($comp.vso.files | default $comp.vso.secretFiles) }}
-            - name: {{ $filename | replace "." "-" | lower | trimAll "-" }}-vso
-              secret:
-                secretName: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-secret
-                items:
-                  - key: {{ $filename }}
-                    path: {{ $filename }}
             {{- end }}
             {{- end }}
           restartPolicy: {{ default "OnFailure" $comp.restartPolicy }}

@@ -1436,6 +1436,125 @@ spec:
 	assert.Contains(t, rendered, "topologyKey: kubernetes.io/hostname")
 }
 
+func TestCentralChart_RegressionSuite(t *testing.T) {
+	chartDir := "../../models/central"
+
+	t.Run("default values render zero workloads", func(t *testing.T) {
+		cmd := exec.Command("helm", "template", "central-empty", chartDir)
+		out, err := cmd.CombinedOutput()
+		assert.NoError(t, err, "helm template failed: %s", string(out))
+		assert.NotContains(t, string(out), "kind: Deployment")
+		assert.NotContains(t, string(out), "kind: CronJob")
+	})
+
+	t.Run("multi-deploy + cronjob + postgres + redis + vso.secrets + shared.vso + allowedWorkloads", func(t *testing.T) {
+		vals := `
+fullnameOverride: regression-app
+allowedWorkloads:
+  deploys:
+    - api
+  cronjobs:
+    - sync
+shared:
+  vso:
+    enabled: true
+    secrets:
+      shared-db:
+        path: "kv/data/infra/shared-db"
+deploys:
+  api:
+    enabled: true
+    image:
+      repository: quay.local/ca/api
+      tag: "1.0.0"
+    shared:
+      vso:
+        - shared-db
+    vso:
+      enabled: true
+      secrets:
+        app:
+          path: "kv/data/sistemas/regression-app"
+    service:
+      enabled: true
+      ports:
+        http:
+          port: 8080
+cronjobs:
+  sync:
+    enabled: true
+    schedule: "0 * * * *"
+    image:
+      repository: quay.local/ca/sync
+      tag: "1.0.0"
+    shared:
+      vso:
+        - shared-db
+postgres:
+  enabled: true
+  image:
+    repository: quay.local/devops/postgres
+    tag: "16-alpine"
+  service:
+    enabled: true
+    ports:
+      postgres:
+        port: 5432
+redis:
+  enabled: true
+  image:
+    repository: quay.local/devops/redis
+    tag: "8.4.0"
+  service:
+    enabled: true
+    ports:
+      redis:
+        port: 6379
+`
+		valFile := filepath.Join(t.TempDir(), "values-reg.yaml")
+		assert.NoError(t, os.WriteFile(valFile, []byte(vals), 0644))
+
+		cmd := exec.Command("helm", "template", "regression-app-prd", chartDir, "-f", valFile)
+		out, err := cmd.CombinedOutput()
+		assert.NoError(t, err, "helm template failed: %s", string(out))
+		outStr := string(out)
+
+		assert.Contains(t, outStr, "name: regression-app-api")
+		assert.Contains(t, outStr, "name: regression-app-sync")
+		assert.Contains(t, outStr, "name: regression-app-postgres")
+		assert.Contains(t, outStr, "name: regression-app-redis")
+		assert.Contains(t, outStr, "name: regression-app-shared-vso-shared-db-secret-obj")
+		assert.Contains(t, outStr, "name: regression-app-api-vso-app-secret-obj")
+	})
+
+	t.Run("allowedWorkloads blocks unauthorized deploy", func(t *testing.T) {
+		vals := `
+fullnameOverride: regression-app
+allowedWorkloads:
+  deploys:
+    - api
+deploys:
+  api:
+    enabled: true
+    image:
+      repository: quay.local/ca/api
+      tag: "1.0.0"
+  unauthorized:
+    enabled: true
+    image:
+      repository: quay.local/ca/bad
+      tag: "1.0.0"
+`
+		valFile := filepath.Join(t.TempDir(), "values-unauth.yaml")
+		assert.NoError(t, os.WriteFile(valFile, []byte(vals), 0644))
+
+		cmd := exec.Command("helm", "template", "regression-app-prd", chartDir, "-f", valFile)
+		out, err := cmd.CombinedOutput()
+		assert.Error(t, err)
+		assert.Contains(t, string(out), "SECURITY VIOLATION")
+	})
+}
+
 
 
 
