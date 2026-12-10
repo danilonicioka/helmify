@@ -144,6 +144,8 @@ type WizardParams struct {
 	SubcomponentsData map[string]interface{}      `json:"subcomponentsData,omitempty"`
 	HasRegistrySecret bool                        `json:"hasRegistrySecret,omitempty"`
 	UseCentralChart   bool                        `json:"useCentralChart,omitempty"`
+	SharedConfigEnv   map[string]interface{}      `json:"sharedConfigEnv,omitempty"`
+	SharedConfigFiles map[string]interface{}      `json:"sharedConfigFiles,omitempty"`
 }
 
 type InstrumentationParams struct {
@@ -1199,20 +1201,33 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 					}
 				}
 
-				// Apply custom config envs into caRoot
+				// Apply custom config envs and image repository/tag into caRoot
 				for _, compKey := range compKeys {
 					if depConfig, ok := params.Deployments[compKey]; ok {
+						if depConfig.Image.Repository != "" {
+							_ = setYamlPath(&caRoot, []string{"deploys", compKey, "image", "repository"}, depConfig.Image.Repository)
+						}
+						if depConfig.Image.Tag != "" {
+							_ = setYamlPath(&caRoot, []string{"deploys", compKey, "image", "tag"}, depConfig.Image.Tag)
+						}
 						if depConfig.Config != nil && depConfig.Config.Env != nil {
 							_ = setYamlPath(&caRoot, []string{"deploys", compKey, "config", "env"}, depConfig.Config.Env)
 						} else {
 							_ = setYamlPath(&caRoot, []string{"deploys", compKey, "config", "env"}, map[string]interface{}{})
 						}
+						if depConfig.Config != nil && len(depConfig.Config.Files) > 0 {
+							_ = setYamlPath(&caRoot, []string{"deploys", compKey, "config", "files"}, depConfig.Config.Files)
+						}
 					}
 				}
 				if len(params.GlobalConfig) > 0 {
 					_ = setYamlPath(&caRoot, []string{"global", "config", "env"}, params.GlobalConfig)
-				} else {
-					_ = setYamlPath(&caRoot, []string{"global", "config", "env"}, map[string]interface{}{})
+				}
+				if len(params.SharedConfigEnv) > 0 {
+					_ = setYamlPath(&caRoot, []string{"shared", "config", "env"}, params.SharedConfigEnv)
+				}
+				if len(params.SharedConfigFiles) > 0 {
+					_ = setYamlPath(&caRoot, []string{"shared", "config", "files"}, params.SharedConfigFiles)
 				}
 
 				setBlockStyle(&caRoot)

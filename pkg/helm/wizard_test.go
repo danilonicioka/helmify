@@ -251,8 +251,8 @@ func TestTZPlacement_SingleDeploy_Default(t *testing.T) {
 	assert.Contains(t, envStr, "global:\n  config:\n    env: {}")
 	assert.Contains(t, envStr, "TZ: America/Belem")
 
-	// In values-ca.yaml, TZ must also be under deploys.app.config.env, and global.config.env must be empty
-	assert.Contains(t, caStr, "global:\n  config:\n    env: {}")
+	// In values-ca.yaml, TZ must also be under deploys.app.config.env, and global must be omitted when empty
+	assert.NotContains(t, caStr, "global:")
 	assert.Contains(t, caStr, "TZ: America/Belem")
 }
 
