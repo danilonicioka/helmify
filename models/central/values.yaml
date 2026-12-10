@@ -29,6 +29,9 @@ shared:
   secrets:
     env: {}
     files: {}
+  vso:
+    enabled: false
+    secrets: {}
 
 deploys: {}
 cronjobs: {}

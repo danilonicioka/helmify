@@ -45,6 +45,54 @@ spec:
 {{- end }}
 {{- end }}
 {{- end }}
+{{- with $.Values.shared }}
+{{- with .vso }}
+{{- $sharedVso := . }}
+{{- if .enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-sa
+  labels:
+    {{- include "chart-model-multi.labels" $ | nindent 4 }}
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-vault-auth
+  labels:
+    {{- include "chart-model-multi.labels" $ | nindent 4 }}
+spec:
+  method: kubernetes
+  mount: {{ .mount | default "kubernetes" }}
+  kubernetes:
+    role: {{ .role | default (printf "%s-role" (include "chart-model-multi.fullname" $)) | quote }}
+    serviceAccount: {{ include "chart-model-multi.fullname" $ }}-shared-vso-sa
+{{- if .secrets }}
+{{- range $secName, $sec := .secrets }}
+{{- if and (ne $sec.enabled false) $sec.path }}
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $secName }}-secret-obj
+  labels:
+    {{- include "chart-model-multi.labels" $ | nindent 4 }}
+spec:
+  vaultAuthRef: {{ include "chart-model-multi.fullname" $ }}-shared-vso-vault-auth
+  type: {{ $sec.type | default "kv-v2" }}
+  mount: {{ $sec.mount | default $sharedVso.secretMount | default "kv" }}
+  path: {{ $sec.path | trimPrefix "kv/data/" | quote }}
+  destination:
+    name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $secName }}-secret
+    create: true
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
 {{- if $comp.vso.path }}
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
@@ -64,6 +112,54 @@ spec:
   rolloutRestartTargets:
     - kind: Deployment
       name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- with $.Values.shared }}
+{{- with .vso }}
+{{- $sharedVso := . }}
+{{- if .enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-sa
+  labels:
+    {{- include "chart-model-multi.labels" $ | nindent 4 }}
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-vault-auth
+  labels:
+    {{- include "chart-model-multi.labels" $ | nindent 4 }}
+spec:
+  method: kubernetes
+  mount: {{ .mount | default "kubernetes" }}
+  kubernetes:
+    role: {{ .role | default (printf "%s-role" (include "chart-model-multi.fullname" $)) | quote }}
+    serviceAccount: {{ include "chart-model-multi.fullname" $ }}-shared-vso-sa
+{{- if .secrets }}
+{{- range $secName, $sec := .secrets }}
+{{- if and (ne $sec.enabled false) $sec.path }}
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $secName }}-secret-obj
+  labels:
+    {{- include "chart-model-multi.labels" $ | nindent 4 }}
+spec:
+  vaultAuthRef: {{ include "chart-model-multi.fullname" $ }}-shared-vso-vault-auth
+  type: {{ $sec.type | default "kv-v2" }}
+  mount: {{ $sec.mount | default $sharedVso.secretMount | default "kv" }}
+  path: {{ $sec.path | trimPrefix "kv/data/" | quote }}
+  destination:
+    name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $secName }}-secret
+    create: true
+{{- end }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

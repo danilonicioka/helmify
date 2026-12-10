@@ -8,7 +8,7 @@ metadata:
   name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}
   labels:
     {{- include "chart-model-multi.component.labels" (dict "context" $ "component" $compName) | nindent 4 }}
-  {{- $annotations := include "<CHART_NAME>.component.annotations" (dict "context" $ "component" $compName) }}
+  {{- $annotations := include "chart-model-multi.component.annotations" (dict "context" $ "component" $compName) }}
   {{- if $annotations }}
   annotations:
     {{- $annotations | nindent 4 }}
@@ -24,7 +24,7 @@ spec:
   jobTemplate:
     metadata:
       labels:
-        {{- include "<CHART_NAME>.component.selectorLabels" (dict "context" $ "component" $compName) | nindent 8 }}
+        {{- include "chart-model-multi.component.selectorLabels" (dict "context" $ "component" $compName) | nindent 8 }}
     spec:
       template:
         metadata:
@@ -33,7 +33,7 @@ spec:
             {{- $annotations | nindent 12 }}
             {{- end }}
           labels:
-            {{- include "<CHART_NAME>.component.selectorLabels" (dict "context" $ "component" $compName) | nindent 12 }}
+            {{- include "chart-model-multi.component.selectorLabels" (dict "context" $ "component" $compName) | nindent 12 }}
         spec:
           {{- $pullSecrets := list }}
           {{- if $comp.image.pullSecrets }}
@@ -86,6 +86,14 @@ spec:
                 {{- if and .env (not (empty .env)) }}{{ $hasCompSecret = true }}{{ end }}
               {{- end }}
               {{- $hasVSO := and $comp.vso $comp.vso.enabled }}
+              {{- $hasSharedVSOEnv := false }}
+              {{- if and $comp.shared $comp.shared.vso $.Values.shared $.Values.shared.vso $.Values.shared.vso.enabled $.Values.shared.vso.secrets }}
+                {{- range $item := $comp.shared.vso }}
+                  {{- $sName := $item }}{{ if kindIs "map" $item }}{{ $sName = $item.name }}{{ end }}
+                  {{- $sec := index $.Values.shared.vso.secrets $sName | default dict }}
+                  {{- if and (ne $sec.enabled false) $sec.path (not $sec.files) }}{{ $hasSharedVSOEnv = true }}{{ end }}
+                {{- end }}
+              {{- end }}
               {{- $hasSharedCMEnv := false }}
               {{- $hasSharedSecEnv := false }}
               {{- with $comp.shared }}
@@ -96,7 +104,7 @@ spec:
                   {{- if and .env (not (empty .env)) }}{{ $hasSharedSecEnv = true }}{{ end }}
                 {{- end }}
               {{- end }}
-              {{- if or $hasGlobalCM $hasGlobalSecret $hasCompCM $hasCompSecret $hasSharedCMEnv $hasSharedSecEnv $hasVSO }}
+              {{- if or $hasGlobalCM $hasGlobalSecret $hasCompCM $hasCompSecret $hasSharedCMEnv $hasSharedSecEnv $hasVSO $hasSharedVSOEnv }}
               envFrom:
                 {{- if $hasGlobalCM }}
                 - configMapRef:
@@ -128,6 +136,16 @@ spec:
                     name: {{ include "chart-model-multi.fullname" $ }}-shared-{{ $iName | replace "." "-" | lower | trimAll "-" }}
                 {{- end }}
                 {{- end }}
+                {{- if $hasSharedVSOEnv }}
+                {{- range $item := $comp.shared.vso }}
+                {{- $sName := $item }}{{ if kindIs "map" $item }}{{ $sName = $item.name }}{{ end }}
+                {{- $sec := index $.Values.shared.vso.secrets $sName | default dict }}
+                {{- if and (ne $sec.enabled false) $sec.path (not $sec.files) }}
+                - secretRef:
+                    name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $sName }}-secret
+                {{- end }}
+                {{- end }}
+                {{- end }}
                 {{- if $hasVSO }}
                 {{- if $comp.vso.secrets }}
                 {{- range $secName, $sec := $comp.vso.secrets }}
@@ -149,12 +167,20 @@ spec:
               {{- end }}
               {{- $hasSharedCMFiles := false }}
               {{- $hasSharedSecFiles := false }}
+              {{- $hasSharedVSOFiles := false }}
               {{- with $comp.shared }}
                 {{- with .config }}
                   {{- if and .files (not (empty .files)) }}{{ $hasSharedCMFiles = true }}{{ end }}
                 {{- end }}
                 {{- with .secrets }}
                   {{- if and .files (not (empty .files)) }}{{ $hasSharedSecFiles = true }}{{ end }}
+                {{- end }}
+                {{- if and .vso $.Values.shared $.Values.shared.vso $.Values.shared.vso.enabled $.Values.shared.vso.secrets }}
+                  {{- range $item := .vso }}
+                    {{- $sName := $item }}{{ if kindIs "map" $item }}{{ $sName = $item.name }}{{ end }}
+                    {{- $sec := index $.Values.shared.vso.secrets $sName | default dict }}
+                    {{- if and (ne $sec.enabled false) $sec.path $sec.files }}{{ $hasSharedVSOFiles = true }}{{ end }}
+                  {{- end }}
                 {{- end }}
               {{- end }}
               volumeMounts:
@@ -227,7 +253,23 @@ spec:
                 {{- end }}
                 {{- end }}
                 {{- end }}
-                {{- if and $comp.vso $comp.vso.enabled $comp.vso.secrets }}
+                {{- if $hasSharedVSOFiles }}
+            {{- range $item := $comp.shared.vso }}
+            {{- $sName := $item }}{{ if kindIs "map" $item }}{{ $sName = $item.name }}{{ end }}
+            {{- $sec := index $.Values.shared.vso.secrets $sName | default dict }}
+            {{- if and (ne $sec.enabled false) $sec.path $sec.files }}
+            {{- range $filename, $config := $sec.files }}
+            - name: {{ $filename | replace "." "-" | lower | trimAll "-" }}-shared-vso-{{ $sName }}
+              secret:
+                secretName: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $sName }}-secret
+                items:
+                  - key: {{ $filename }}
+                    path: {{ $filename }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- if and $comp.vso $comp.vso.enabled $comp.vso.secrets }}
                 {{- range $secName, $sec := $comp.vso.secrets }}
                 {{- if and (ne $sec.enabled false) $sec.files }}
                 {{- range $filename, $config := $sec.files }}
@@ -286,6 +328,22 @@ spec:
             - name: shared-sec-{{ $name | replace "." "-" | lower | trimAll "-" }}
               secret:
                 secretName: {{ include "chart-model-multi.fullname" $ }}-shared-{{ $name | replace "." "-" | lower | trimAll "-" }}
+            {{- end }}
+            {{- end }}
+            {{- if $hasSharedVSOFiles }}
+            {{- range $item := $comp.shared.vso }}
+            {{- $sName := $item }}{{ if kindIs "map" $item }}{{ $sName = $item.name }}{{ end }}
+            {{- $sec := index $.Values.shared.vso.secrets $sName | default dict }}
+            {{- if and (ne $sec.enabled false) $sec.path $sec.files }}
+            {{- range $filename, $config := $sec.files }}
+            - name: {{ $filename | replace "." "-" | lower | trimAll "-" }}-shared-vso-{{ $sName }}
+              secret:
+                secretName: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $sName }}-secret
+                items:
+                  - key: {{ $filename }}
+                    path: {{ $filename }}
+            {{- end }}
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- if and $comp.vso $comp.vso.enabled $comp.vso.secrets }}
