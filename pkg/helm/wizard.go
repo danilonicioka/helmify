@@ -1251,7 +1251,7 @@ func applySubcomponentOverrides(doc *yaml.Node, subName string, overrides map[st
 	walk([]string{subName}, overrides)
 }
 
-var formatBlocks = []string{"imagePullSecrets:", "replicas:", "labels:", "cm:", "secret:", "vso:", "resources:", "route:", "routes:", "service:", "persistence:", "volumes:", "startupProbe:", "livenessProbe:", "readinessProbe:", "strategy:", "terminationGracePeriodSeconds:", "nodeSelector:", "tolerations:", "affinity:"}
+var formatBlocks = []string{"imagePullSecrets:", "replicas:", "labels:", "cm:", "secret:", "resources:", "route:", "routes:", "service:", "persistence:", "volumes:", "startupProbe:", "livenessProbe:", "readinessProbe:", "strategy:", "terminationGracePeriodSeconds:", "nodeSelector:", "tolerations:", "affinity:"}
 var formatRegexes []*regexp.Regexp
 var topologyRegex1 = regexp.MustCompile(`(?m)^\s+app\.openshift\.io/connects-to:\s`)
 var topologyRegex2 = regexp.MustCompile(`(?m)^\s*# Example for OpenShift Topology View integration:\s*\n\s*# app\.openshift\.io/connects-to:.*\n`)
