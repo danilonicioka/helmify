@@ -14,8 +14,7 @@ allowedWorkloads: {}
 
 global:
   config:
-    env:
-      TZ: "America/Belem"
+    env: {}
   secrets:
     env: {}
   imageCredentials:
