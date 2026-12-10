@@ -431,6 +431,12 @@
                 </div>
 
                 <div class="callout">
+                    <p><strong>OCI Registry Login:</strong> Before running <code>helm template</code> against the
+                        centralized chart (<code>oci://{{.Registry}}/helm/central</code>), authenticate once with
+                        <code>helm registry login {{.Registry}} --insecure</code>.</p>
+                </div>
+
+                <div class="callout">
                     <p><strong>Note:</strong> All API requests are fully offline-compatible. The engine generates chart
                         outputs using in-memory templating models and does not communicate with external registries
                         during runtime.</p>
