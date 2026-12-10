@@ -461,7 +461,7 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 		if relPath == "values.yaml" || relPath == "values-template.yaml" {
 			continue // handled separately
 		}
-		if useCentral && (relPath == ".helmignore" || strings.HasPrefix(relPath, "templates/") || strings.HasPrefix(relPath, "files/")) {
+		if useCentral && (relPath == ".helmignore" || relPath == "values.schema.json" || strings.HasPrefix(relPath, "templates/") || strings.HasPrefix(relPath, "files/")) {
 			continue
 		}
 		content := replaceChartName(string(data), oldChartName, params.ChartName)
