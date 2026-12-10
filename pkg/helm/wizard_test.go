@@ -7,6 +7,7 @@ import (
 	"io"
 	"testing"
 
+	roothelmify "github.com/danilonicioka/helmify"
 	"github.com/stretchr/testify/assert"
 	"gopkg.in/yaml.v3"
 )
@@ -634,10 +635,17 @@ func TestGenerateWizardChart_CentralMode(t *testing.T) {
 		assert.NotContains(t, name, "templates/", "central chart mode must not emit templates")
 	}
 
-	// Chart.yaml must use "latest" by default in central-chart mode and include dev source repo
+	// Chart.yaml must preserve central chart SemVer version from models/central/Chart.yaml and include dev source repo
+	centralChartBytes, err := roothelmify.ModelsFS.ReadFile("models/central/Chart.yaml")
+	assert.NoError(t, err)
+	var centralMeta struct {
+		Version string `yaml:"version"`
+	}
+	assert.NoError(t, yaml.Unmarshal(centralChartBytes, &centralMeta))
+
 	chartStr := string(files["Chart.yaml"])
 	assert.Contains(t, chartStr, "name: test-central-app")
-	assert.Contains(t, chartStr, "version: latest")
+	assert.Contains(t, chartStr, "version: "+centralMeta.Version)
 	assert.Contains(t, chartStr, "http://gitlab.example.com/squad/test-central-app.git")
 }
 

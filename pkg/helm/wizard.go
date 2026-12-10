@@ -466,13 +466,11 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 
 		if relPath == "Chart.yaml" {
 			if useCentral {
-				// Default to "latest" in central-chart mode so new projects automatically track updates (unless explicitly overridden)
-				cv := config.GlobalEnvConfig.CentralChartVersion
-				if cv == "" {
-					cv = "latest"
+				// Keep the central chart's SemVer version from models/central/Chart.yaml (unless explicitly overridden)
+				if cv := config.GlobalEnvConfig.CentralChartVersion; cv != "" {
+					content = regexp.MustCompile(`(?m)^version:.*$`).ReplaceAllString(content, "version: "+cv)
+					content = regexp.MustCompile(`(?m)^appVersion:.*$`).ReplaceAllString(content, "appVersion: "+cv)
 				}
-				content = regexp.MustCompile(`(?m)^version:.*$`).ReplaceAllString(content, "version: "+cv)
-				content = regexp.MustCompile(`(?m)^appVersion:.*$`).ReplaceAllString(content, "appVersion: "+cv)
 			} else {
 				cv := config.GlobalEnvConfig.ChartVersion
 				if cv == "" {
