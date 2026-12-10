@@ -1,4 +1,5 @@
 deploys:
   api:
+    image: {}
     config:
       env: {}
