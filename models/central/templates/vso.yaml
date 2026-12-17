@@ -39,6 +39,22 @@ spec:
   destination:
     name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-{{ $secName }}-secret
     create: true
+    {{- $hasB64Dec := false }}
+    {{- range $fname, $fconf := $sec.files }}
+      {{- if $fconf.b64dec }}
+        {{- $hasB64Dec = true }}
+      {{- end }}
+    {{- end }}
+    {{- if $hasB64Dec }}
+    transformation:
+      templates:
+      {{- range $fname, $fconf := $sec.files }}
+        {{- if $fconf.b64dec }}
+        {{ $fname }}:
+          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
   rolloutRestartTargets:
     - kind: Deployment
       name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}
@@ -87,6 +103,22 @@ spec:
   destination:
     name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $secName }}-secret
     create: true
+    {{- $hasB64Dec := false }}
+    {{- range $fname, $fconf := $sec.files }}
+      {{- if $fconf.b64dec }}
+        {{- $hasB64Dec = true }}
+      {{- end }}
+    {{- end }}
+    {{- if $hasB64Dec }}
+    transformation:
+      templates:
+      {{- range $fname, $fconf := $sec.files }}
+        {{- if $fconf.b64dec }}
+        {{ $fname }}:
+          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -137,6 +169,22 @@ spec:
   destination:
     name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $secName }}-secret
     create: true
+    {{- $hasB64Dec := false }}
+    {{- range $fname, $fconf := $sec.files }}
+      {{- if $fconf.b64dec }}
+        {{- $hasB64Dec = true }}
+      {{- end }}
+    {{- end }}
+    {{- if $hasB64Dec }}
+    transformation:
+      templates:
+      {{- range $fname, $fconf := $sec.files }}
+        {{- if $fconf.b64dec }}
+        {{ $fname }}:
+          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
 {{- end }}
 {{- end }}
 {{- end }}
