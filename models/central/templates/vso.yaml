@@ -51,7 +51,7 @@ spec:
       {{- range $fname, $fconf := $sec.files }}
         {{- if $fconf.b64dec }}
         {{ $fname }}:
-          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+          text: {{ printf "'{{ b64dec (get .Secrets %q) }}'" $fname }}
         {{- end }}
       {{- end }}
     {{- end }}
@@ -67,7 +67,7 @@ spec:
       {{- range $fname, $fconf := $sec.files }}
         {{- if $fconf.b64dec }}
         {{ $fname }}:
-          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+          text: {{ printf "'{{ b64dec (get .Secrets %q) }}'" $fname }}
         {{- end }}
       {{- end }}
     {{- end }}
@@ -131,7 +131,7 @@ spec:
       {{- range $fname, $fconf := $sec.files }}
         {{- if $fconf.b64dec }}
         {{ $fname }}:
-          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+          text: {{ printf "'{{ b64dec (get .Secrets %q) }}'" $fname }}
         {{- end }}
       {{- end }}
     {{- end }}
@@ -147,7 +147,7 @@ spec:
       {{- range $fname, $fconf := $sec.files }}
         {{- if $fconf.b64dec }}
         {{ $fname }}:
-          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+          text: {{ printf "'{{ b64dec (get .Secrets %q) }}'" $fname }}
         {{- end }}
       {{- end }}
     {{- end }}
@@ -213,7 +213,7 @@ spec:
       {{- range $fname, $fconf := $sec.files }}
         {{- if $fconf.b64dec }}
         {{ $fname }}:
-          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+          text: {{ printf "'{{ b64dec (get .Secrets %q) }}'" $fname }}
         {{- end }}
       {{- end }}
     {{- end }}
@@ -229,7 +229,7 @@ spec:
       {{- range $fname, $fconf := $sec.files }}
         {{- if $fconf.b64dec }}
         {{ $fname }}:
-          text: {{ printf "'{{ base64Decode (get .Secrets %q) }}'" $fname }}
+          text: {{ printf "'{{ b64dec (get .Secrets %q) }}'" $fname }}
         {{- end }}
       {{- end }}
     {{- end }}
