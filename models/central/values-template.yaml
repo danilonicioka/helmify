@@ -75,7 +75,7 @@ deploys:
       secrets:
         app:
           enabled: true
-          path: "apps/chart-model-multi/api"
+          path: "apps/<sigla_team>/chart-model-multi/envs"
           files: {}
         infra:
           enabled: true

@@ -71,7 +71,7 @@ func TestGenerateWizardChart_Single(t *testing.T) {
 	assert.Contains(t, envStr, "APP_ENV: production")
 	assert.Contains(t, envStr, "fullnameOverride: test-single-app")
 	assert.Contains(t, envStr, `role: "test-single-app-role"`)
-	assert.Contains(t, envStr, `path: "apps/test-single-app"`)
+	assert.Contains(t, envStr, `path: "apps/test/test-single-app/envs"`)
 	assert.NotContains(t, envStr, "test-single-app-test-single-app")
 	assert.NotContains(t, envStr, "apps/test-single-app/test-single-app")
 }

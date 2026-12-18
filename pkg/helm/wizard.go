@@ -1313,6 +1313,10 @@ func formatValues(valuesStr string) string {
 
 func replaceChartName(content string, oldChartName, newChartName string) string {
 	res := strings.ReplaceAll(content, oldChartName, newChartName)
+	if idx := strings.Index(newChartName, "-"); idx > 0 {
+		siglaTeam := newChartName[:idx]
+		res = strings.ReplaceAll(res, "<sigla_team>", siglaTeam)
+	}
 	res = strings.ReplaceAll(res, "chart-model-single", newChartName)
 	res = strings.ReplaceAll(res, "chart-model-multi", newChartName)
 	res = strings.ReplaceAll(res, "chart-model", newChartName)
