@@ -10,7 +10,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	roothelmify "github.com/danilonicioka/helmify"
 	"github.com/danilonicioka/helmify/pkg/config"
 	"github.com/sirupsen/logrus"
 	"github.com/danilonicioka/helmify/pkg/decoder"
