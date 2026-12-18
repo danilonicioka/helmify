@@ -1453,6 +1453,8 @@ fullnameOverride: regression-app
 allowedWorkloads:
   deploys:
     - api
+    - postgres
+    - redis
   cronjobs:
     - sync
 shared:
@@ -1480,6 +1482,26 @@ deploys:
       ports:
         http:
           port: 8080
+  postgres:
+    enabled: true
+    image:
+      repository: quay.local/devops/postgres
+      tag: "16-alpine"
+    service:
+      enabled: true
+      ports:
+        postgres:
+          port: 5432
+  redis:
+    enabled: true
+    image:
+      repository: quay.local/devops/redis
+      tag: "8.4.0"
+    service:
+      enabled: true
+      ports:
+        redis:
+          port: 6379
 cronjobs:
   sync:
     enabled: true
@@ -1490,26 +1512,6 @@ cronjobs:
     shared:
       vso:
         - shared-db
-postgres:
-  enabled: true
-  image:
-    repository: quay.local/devops/postgres
-    tag: "16-alpine"
-  service:
-    enabled: true
-    ports:
-      postgres:
-        port: 5432
-redis:
-  enabled: true
-  image:
-    repository: quay.local/devops/redis
-    tag: "8.4.0"
-  service:
-    enabled: true
-    ports:
-      redis:
-        port: 6379
 `
 		valFile := filepath.Join(t.TempDir(), "values-reg.yaml")
 		assert.NoError(t, os.WriteFile(valFile, []byte(vals), 0644))

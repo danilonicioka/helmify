@@ -39,9 +39,3 @@ shared:
 
 deploys: {}
 cronjobs: {}
-
-postgres:
-  enabled: false
-
-redis:
-  enabled: false
