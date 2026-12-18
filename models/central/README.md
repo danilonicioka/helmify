@@ -194,7 +194,12 @@ Integrates natively with Vault Secrets Operator to fetch secrets directly from V
         # 1. Application-specific secrets (accessible to developers in OpenBao):
         app:
           enabled: true
-          path: "apps/sistemas/myapp/api"
+          path: "apps/<sigla_team>/myapp/envs"
+          files: {}
+
+        certs:
+          enabled: true
+          path: "apps/<sigla_team>/myapp/files/cert"
           files:
             # Mount specific Vault secret fields as individual files:
             vault-cert.p12:
@@ -215,6 +220,9 @@ Integrates natively with Vault Secrets Operator to fetch secrets directly from V
           path: "infra/rabbitmq/queues"
           files: {}
 ```
+
+> [!TIP]
+> **Shared VSO (`shared.vso`):** When multiple workloads (`api`, `worker`, `cronjobs`) need the same OpenBao secret, declare it once under `shared.vso.secrets` at the root and reference the key in each workload's `shared.vso: [infra]`. The chart also includes a permissive `values.schema.json` to catch common type typos (e.g. `enabled: "true"` as string) during `helm template` and ArgoCD sync.
 
 ---
 
