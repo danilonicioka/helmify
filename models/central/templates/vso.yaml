@@ -39,6 +39,9 @@ spec:
   destination:
     name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-{{ $secName }}-secret
     create: true
+    {{- if $sec.destinationType }}
+    type: {{ if or (eq $sec.destinationType "docker") (eq $sec.destinationType "dockerconfigjson") }}kubernetes.io/dockerconfigjson{{ else }}{{ $sec.destinationType }}{{ end }}
+    {{- end }}
     {{- $hasB64Dec := false }}
     {{- range $fname, $fconf := $sec.files }}
       {{- if $fconf.b64dec }}
@@ -119,6 +122,9 @@ spec:
   destination:
     name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $secName }}-secret
     create: true
+    {{- if $sec.destinationType }}
+    type: {{ if or (eq $sec.destinationType "docker") (eq $sec.destinationType "dockerconfigjson") }}kubernetes.io/dockerconfigjson{{ else }}{{ $sec.destinationType }}{{ end }}
+    {{- end }}
     {{- $hasB64Dec := false }}
     {{- range $fname, $fconf := $sec.files }}
       {{- if $fconf.b64dec }}
@@ -201,6 +207,9 @@ spec:
   destination:
     name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $secName }}-secret
     create: true
+    {{- if $sec.destinationType }}
+    type: {{ if or (eq $sec.destinationType "docker") (eq $sec.destinationType "dockerconfigjson") }}kubernetes.io/dockerconfigjson{{ else }}{{ $sec.destinationType }}{{ end }}
+    {{- end }}
     {{- $hasB64Dec := false }}
     {{- range $fname, $fconf := $sec.files }}
       {{- if $fconf.b64dec }}

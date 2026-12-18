@@ -222,7 +222,7 @@ Integrates natively with Vault Secrets Operator to fetch secrets directly from V
 ```
 
 > [!TIP]
-> **Shared VSO (`shared.vso`):** When multiple workloads (`api`, `worker`, `cronjobs`) need the same OpenBao secret, declare it once under `shared.vso.secrets` at the root and reference the key in each workload's `shared.vso: [infra]`. The chart also includes a permissive `values.schema.json` to catch common type typos (e.g. `enabled: "true"` as string) during `helm template` and ArgoCD sync.
+> **Shared VSO (`shared.vso`) & Docker Pull Secrets:** When multiple workloads (`api`, `worker`, `cronjobs`) need the same OpenBao secret, declare it once under `shared.vso.secrets` at the root and reference the key in each workload's `shared.vso: [infra]`. You can also sync `kubernetes.io/dockerconfigjson` image pull secrets directly from OpenBao using `destinationType: docker` (e.g. `pull-secret: { path: "kv/data/infra/gitlab-ca-pull-secret", destinationType: docker }`) and reference `<fullname>-shared-vso-pull-secret-secret` in `image.pullSecrets`. The chart also includes a permissive `values.schema.json` to catch common type typos (e.g. `enabled: "true"` as string) during `helm template` and ArgoCD sync.
 
 ---
 
