@@ -83,7 +83,6 @@ spec:
 {{- end }}
 {{- end }}
 {{- end }}
-{{- end }}
 {{- with $.Values.shared }}
 {{- with .vso }}
 {{- $sharedVso := . }}
@@ -161,7 +160,6 @@ spec:
         {{- end }}
       {{- end }}
     {{- end }}
-{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}
