@@ -485,7 +485,7 @@ spec:
             {{- if $hasVSO }}
             {{- if $comp.vso.secrets }}
             {{- range $secName, $sec := $comp.vso.secrets }}
-            {{- if and (ne $sec.enabled false) $sec.path }}
+            {{- if and (ne $sec.enabled false) $sec.path (not $sec.files) }}
             - secretRef:
                 name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-{{ $secName }}-secret
             {{- end }}
