@@ -595,7 +595,7 @@ func TestInitAndExtraContainers_MappedToSimpleValues(t *testing.T) {
 	envDbMigrate, ok := envInits["db-migrate"].(map[string]interface{})
 	assert.True(t, ok)
 	assert.NotNil(t, envDbMigrate["resources"], "resources must be present in values-env.yaml for initContainers")
-	assert.Contains(t, valuesEnvYaml, "ephemeral-storage: 1Gi")
+	assert.NotContains(t, valuesEnvYaml, "ephemeral-storage")
 }
 
 func TestGenerateWizardChart_CentralMode(t *testing.T) {

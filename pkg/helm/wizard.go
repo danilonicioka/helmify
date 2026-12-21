@@ -1569,25 +1569,8 @@ func stripQuotesFromMap(m map[string]string) {
 	}
 }
 
-// ensureEphemeralStorageDefaults ensures that if resources are defined,
-// ephemeral-storage limits and requests have safe defaults to prevent node-wide evictions.
+// ensureEphemeralStorageDefaults is a no-op: ephemeral-storage is no longer injected automatically.
 func ensureEphemeralStorageDefaults(res *ResourceParams) {
-	if res == nil {
-		return
-	}
-	if res.Limits == nil && res.Requests != nil {
-		res.Limits = make(map[string]interface{})
-	}
-	if res.Limits != nil {
-		if _, ok := res.Limits["ephemeral-storage"]; !ok {
-			res.Limits["ephemeral-storage"] = "1Gi"
-		}
-	}
-	if res.Requests != nil {
-		if _, ok := res.Requests["ephemeral-storage"]; !ok {
-			res.Requests["ephemeral-storage"] = "512Mi"
-		}
-	}
 }
 
 func getComponentTargetLabel(chartName, compName string) string {

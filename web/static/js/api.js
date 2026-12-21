@@ -192,7 +192,7 @@ function createDefaultComponentConfig(name, type) {
             internal: { enabled: false, host: "" },
             external: { enabled: false, host: "" }
         },
-        resources: { limits: { cpu: "500m", memory: "512Mi", "ephemeral-storage": "1Gi" }, requests: { cpu: "100m", memory: "256Mi", "ephemeral-storage": "512Mi" } },
+        resources: { limits: { cpu: "500m", memory: "512Mi" }, requests: { cpu: "100m", memory: "256Mi" } },
         autoscaling: {
             enabled: false,
             engine: "",
