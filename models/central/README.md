@@ -556,11 +556,6 @@ Integrates directly with the OpenTelemetry Operator to inject tracing agents wit
 
 ---
 
-### 14. Subcomponents (Postgres & Redis)
-Specialized subcomponents (`postgres`, `redis`) can be optionally generated into the chart (`templates/postgres.yaml`, `templates/redis.yaml`).
-- **Defensive Rendering:** Templates safely guard all access against `nil` values so that charts can be linted or rendered cleanly with default `values.yaml` (`helm lint` and `helm template`) even when subcomponents are not explicitly enabled or configured.
-- **Parity with Standardized Model:** Subcomponents support `shared:` resource opt-in (allowing database pods to consume shared ConfigMap/Secret environment variables and certificates/files), `service.enabled` (to disable external service exposition), decoupled `containerPort`, unified multi-volume management (`volumes:`), global private registry pull secrets (`global.imageCredentials`), and modern Vault Secrets Operator (VSO) integration with automated `ServiceAccount` and `VaultAuth` generation. Legacy `persistence:` remains supported in templates for backward-compatibility.
-
 ---
 
 ### 15. Workload Governance & Declarative Allowlist
