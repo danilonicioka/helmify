@@ -76,11 +76,11 @@ deploys:
       secrets:
         app:
           enabled: true
-          path: "apps/<sigla_team>/chart-model-multi/envs"
+          path: "apps/data/<sigla_team>/chart-model-multi/envs"
           files: {}
         infra:
           enabled: true
-          path: "infra/chart-model-multi/api"
+          path: "infra/data/banco/chart-model-multi/api"
           files: {}
 
     resources:
@@ -258,11 +258,11 @@ deploys:
       secrets:
         app:
           enabled: true
-          path: "apps/chart-model-multi/app"
+          path: "apps/data/<sigla_team>/chart-model-multi/app"
           files: {}
         infra:
           enabled: true
-          path: "infra/chart-model-multi/app"
+          path: "infra/data/banco/chart-model-multi/app"
           files: {}
 
     resources:
