@@ -95,6 +95,10 @@ app.kubernetes.io/component: {{ include "chart-model-multi.componentname" (dict 
 {{- with (index .context.Values.cronjobs .component).labels }}
 {{ toYaml . }}
 {{- end }}
+{{- else if and .context.Values.jobs (hasKey .context.Values.jobs .component) }}
+{{- with (index .context.Values.jobs .component).labels }}
+{{ toYaml . }}
+{{- end }}
 {{- end }}
 {{- end }}
 
@@ -108,6 +112,10 @@ Component-specific annotations
 {{- end }}
 {{- else if and .context.Values.cronjobs (hasKey .context.Values.cronjobs .component) }}
 {{- with (index .context.Values.cronjobs .component).annotations }}
+{{ toYaml . }}
+{{- end }}
+{{- else if and .context.Values.jobs (hasKey .context.Values.jobs .component) }}
+{{- with (index .context.Values.jobs .component).annotations }}
 {{ toYaml . }}
 {{- end }}
 {{- end }}
@@ -160,7 +168,7 @@ Validate workloads and containers against the allowedWorkloads allowlist in valu
 {{- define "chart-model-multi.validateWorkloads" -}}
 {{- $appName := include "chart-model-multi.name" . -}}
 {{- $gov := .Values.allowedWorkloads | default .Values.workloadGovernance | default dict -}}
-{{- if and $gov (or (hasKey $gov "deploys") (hasKey $gov "cronjobs")) }}
+{{- if and $gov (or (hasKey $gov "deploys") (hasKey $gov "cronjobs") (hasKey $gov "jobs")) }}
   {{- /* 1. Validate Deployments */}}
   {{- if hasKey $gov "deploys" }}
     {{- $allowedDeploys := list -}}
@@ -233,6 +241,22 @@ Validate workloads and containers against the allowedWorkloads allowlist in valu
             {{- end }}
           {{- end }}
         {{- end }}
+      {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+  {{- /* 3. Validate Jobs */}}
+  {{- if hasKey $gov "jobs" }}
+    {{- $allowedJobs := list -}}
+    {{- if kindIs "map" $gov.jobs }}
+      {{- $allowedJobs = keys $gov.jobs -}}
+    {{- else }}
+      {{- $allowedJobs = $gov.jobs | default list -}}
+    {{- end }}
+    {{- range $compName, $comp := .Values.jobs }}
+      {{- if and $comp (ne $comp.enabled false) }}
+      {{- if not (has $compName $allowedJobs) }}
+        {{- fail (printf "\n[SECURITY VIOLATION] Job '%s' is not authorized in chart '%s'. Authorized jobs: %v\n" $compName $appName $allowedJobs) }}
       {{- end }}
       {{- end }}
     {{- end }}

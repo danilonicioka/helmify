@@ -1,0 +1,112 @@
+{{- include "chart-model-multi.validateWorkloads" . -}}
+{{- range $compName, $comp := .Values.jobs }}
+{{- if ne $comp.enabled false }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}
+  labels:
+    {{- include "chart-model-multi.component.labels" (dict "context" $ "component" $compName) | nindent 4 }}
+  {{- $annotations := include "chart-model-multi.component.annotations" (dict "context" $ "component" $compName) }}
+  {{- if $annotations }}
+  annotations:
+    {{- $annotations | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if hasKey $comp "backoffLimit" }}
+  backoffLimit: {{ $comp.backoffLimit }}
+  {{- end }}
+  {{- if hasKey $comp "activeDeadlineSeconds" }}
+  activeDeadlineSeconds: {{ $comp.activeDeadlineSeconds }}
+  {{- end }}
+  {{- if hasKey $comp "ttlSecondsAfterFinished" }}
+  ttlSecondsAfterFinished: {{ $comp.ttlSecondsAfterFinished }}
+  {{- end }}
+  template:
+    metadata:
+      {{- if $annotations }}
+      annotations:
+        {{- $annotations | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "chart-model-multi.component.selectorLabels" (dict "context" $ "component" $compName) | nindent 8 }}
+    spec:
+      {{- $pullSecrets := list }}
+      {{- if $comp.image.pullSecrets }}
+        {{- range $ps := $comp.image.pullSecrets }}
+          {{- $pullSecrets = append $pullSecrets $ps }}
+        {{- end }}
+      {{- end }}
+      {{- with $.Values.global }}
+      {{- if and .imageCredentials .imageCredentials.create }}
+        {{- $pullSecrets = append $pullSecrets (dict "name" (printf "%s-registry" (include "chart-model-multi.fullname" $))) }}
+      {{- end }}
+      {{- end }}
+      {{- if gt (len $pullSecrets) 0 }}
+      imagePullSecrets:
+        {{- toYaml $pullSecrets | nindent 8 }}
+      {{- end }}
+      {{- if and $comp.vso $comp.vso.enabled }}
+      serviceAccountName: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-sa
+      {{- else if $.Values.serviceAccount }}
+      serviceAccountName: {{ include "chart-model-multi.serviceAccountName" $ }}
+      {{- end }}
+      restartPolicy: {{ default "Never" $comp.restartPolicy }}
+      {{- with $comp.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ default "job" $comp.containerName }}
+          image: "{{ $comp.image.repository }}:{{ $comp.image.tag | default (include "chart-model-multi.defaultImageTag" $) }}"
+          imagePullPolicy: {{ default "IfNotPresent" $comp.image.pullPolicy }}
+          {{- with $comp.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if $comp.workingDir }}
+          workingDir: {{ $comp.workingDir }}
+          {{- end }}
+          {{- if $comp.command }}
+          command:
+            {{- toYaml $comp.command | nindent 12 }}
+          {{- end }}
+          {{- if $comp.args }}
+          args:
+            {{- toYaml $comp.args | nindent 12 }}
+          {{- end }}
+          {{- if $comp.envFrom }}
+          envFrom:
+            {{- toYaml $comp.envFrom | nindent 12 }}
+          {{- end }}
+          {{- if $comp.env }}
+          env:
+            {{- toYaml $comp.env | nindent 12 }}
+          {{- end }}
+          {{- with $comp.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $comp.volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with $comp.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $comp.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $comp.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $comp.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
+{{- end }}

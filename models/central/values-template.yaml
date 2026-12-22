@@ -7,6 +7,7 @@ allowedWorkloads:
     - api
     - app
   cronjobs: []
+  jobs: []
 
 rbac:
   enabled: true
@@ -386,3 +387,5 @@ deploys:
     extraContainers: {}
 
 cronjobs: {}
+
+jobs: {}
