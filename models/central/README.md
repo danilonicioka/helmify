@@ -226,21 +226,6 @@ Integrates natively with Vault Secrets Operator to fetch secrets directly from V
 
 ---
 
-### 4b. RBAC (`RoleBinding` Automático)
-Creates a namespace `RoleBinding` (`<group>-team-access`) granting a `ClusterRole` to an OpenShift/Kubernetes `Group`:
-
-```yaml
-rbac:
-  enabled: true        # Default: true
-  group: ""            # Optional. If set, overrides the namespace prefix (e.g. "DEVOPS")
-  role: "edit-no-create" # ClusterRole name (default: "edit-no-create")
-```
-
-- **Auto-detection:** When `rbac.group` is empty (`""`) and the namespace contains `-` (e.g., `arr-divida-ativa`), it automatically extracts the prefix in uppercase (`ARR`).
-- **Explicit override:** When `rbac.group` is set (e.g., `group: "SQUAD-X"`), it ignores the namespace prefix and binds directly to `"SQUAD-X"`.
-
----
-
 ### 5. Routing & Networking
 Configures internal Kubernetes Services and external OpenShift Routes.
 

@@ -12,11 +12,6 @@ appVersion: ""
 
 allowedWorkloads: {}
 
-rbac:
-  enabled: true
-  group: ""
-  role: "edit-no-create"
-
 global:
   config:
     env: {}
