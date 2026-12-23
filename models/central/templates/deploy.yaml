@@ -364,6 +364,32 @@ spec:
             {{- end }}
             {{- end }}
             {{- end }}
+            {{- if and $config.shared $config.shared.vso $.Values.shared $.Values.shared.vso $.Values.shared.vso.enabled $.Values.shared.vso.secrets }}
+            {{- range $item := $config.shared.vso }}
+            {{- $sName := $item }}
+            {{- if kindIs "map" $item }}{{ $sName = $item.name }}{{ end }}
+            {{- $sec := index $.Values.shared.vso.secrets $sName | default dict }}
+            {{- if $sec.files }}
+            {{- range $filename, $fileconf := $sec.files }}
+            - name: {{ $filename | replace "." "-" | lower | trimAll "-" }}-shared-vso-{{ $sName }}
+              mountPath: {{ $fileconf.mountPath }}
+              subPath: {{ $filename }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- if and $config.vso $config.vso.secrets $comp.vso $comp.vso.enabled $comp.vso.secrets }}
+            {{- range $secName := $config.vso.secrets }}
+            {{- $sec := index $comp.vso.secrets $secName | default dict }}
+            {{- if $sec.files }}
+            {{- range $filename, $fileconf := $sec.files }}
+            - name: {{ $filename | replace "." "-" | lower | trimAll "-" }}-vso-{{ $secName }}
+              mountPath: {{ $fileconf.mountPath }}
+              subPath: {{ $filename }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- with $config.volumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

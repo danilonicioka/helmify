@@ -222,7 +222,7 @@ Integrates natively with Vault Secrets Operator to fetch secrets directly from V
 ```
 
 > [!TIP]
-> **Shared VSO (`shared.vso`) & Docker Pull Secrets:** When multiple workloads (`api`, `worker`, `cronjobs`) need the same OpenBao secret, declare it once under `shared.vso.secrets` at the root and reference the key in each workload's `shared.vso: [infra]`. You can also sync `kubernetes.io/dockerconfigjson` image pull secrets directly from OpenBao using `destinationType: docker` (e.g. `pull-secret: { path: "kv/data/infra/gitlab-ca-pull-secret", destinationType: docker }`) and reference `<fullname>-shared-vso-pull-secret-secret` in `image.pullSecrets`. The chart also includes a permissive `values.schema.json` to catch common type typos (e.g. `enabled: "true"` as string) during `helm template` and ArgoCD sync.
+> **Shared VSO (`shared.vso`), Docker Pull Secrets & Mount Inference:** When multiple workloads (`api`, `worker`, `cronjobs`, `jobs`) need the same OpenBao secret, declare it once under `shared.vso.secrets` at the root and reference the key in each workload's `shared.vso: [infra]`. You can also sync `kubernetes.io/dockerconfigjson` image pull secrets directly from OpenBao using `destinationType: docker` (e.g. `pull-secret: { path: "kv/data/infra/gitlab-ca-pull-secret", destinationType: docker }`) and reference `<fullname>-shared-vso-pull-secret-secret` in `image.pullSecrets`. If `mount:` is omitted, the chart automatically infers the KV mount from the `path:` prefix (`apps/...` → `apps`, `infra/...` → `infra`, `kv/data/...` → `kv`). The chart also includes a permissive `values.schema.json` to catch common type typos (e.g. `enabled: "true"` as string) during `helm template` and ArgoCD sync.
 
 ---
 
@@ -568,6 +568,11 @@ Ensures resilience and high availability by spreading deployment replicas across
 - **Default HA Anti-Affinity:** Helmify automatically backfills `podAntiAffinity` under `scheduling.affinity` targeting the workload's component label (`app.kubernetes.io/component`), with `preferredDuringSchedulingIgnoredDuringExecution` (weight: 100) across `kubernetes.io/hostname`.
 - **NodeSelector & Tolerations Preservation:** When an input manifest defines custom `nodeSelector` (e.g., node roles or zone constraints) or `tolerations`, Helmify retains the custom node constraints while preserving or backfilling the default `podAntiAffinity` so workloads do not lose high-availability spreading.
 - **Custom Affinity Support:** Explicit user-defined `nodeAffinity`, `podAffinity`, or custom `podAntiAffinity` in input manifests are preserved.
+
+---
+
+### 17. Kubernetes Jobs (`jobs:`)
+Supports one-off or hook-based Kubernetes `Job` workloads under `jobs:` (validated by `allowedWorkloads.jobs`), sharing the same configuration structure as `cronjobs:` (`image`, `command`, `args`, `config`, `secrets`, `shared`, `resources`, `restartPolicy`, `backoffLimit`, `ttlSecondsAfterFinished`).
 
 ---
 
