@@ -1,4 +1,5 @@
-{{- range $compName, $comp := .Values.deploys }}
+{{- $workloads := merge (dict) (.Values.deploys | default dict) (.Values.cronjobs | default dict) (.Values.jobs | default dict) -}}
+{{- range $compName, $comp := $workloads }}
 {{- if ne $comp.enabled false }}
 {{- if and $comp.vso $comp.vso.enabled }}
 ---
