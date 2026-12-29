@@ -93,7 +93,8 @@ spec:
           {{- $hasCompCM := and $comp.config $comp.config.env (not (empty $comp.config.env)) }}
           {{- $hasCompSecret := and $comp.secrets $comp.secrets.env (not (empty $comp.secrets.env)) }}
           {{- $hasVSO := and $comp.vso $comp.vso.enabled }}
-          {{- if or $hasGlobalCM $hasGlobalSecret $hasCompCM $hasCompSecret $hasVSO $comp.envFrom }}
+          {{- $hasSharedVSO := and $comp.shared $comp.shared.vso $.Values.shared $.Values.shared.vso $.Values.shared.vso.enabled $.Values.shared.vso.secrets }}
+          {{- if or $hasGlobalCM $hasGlobalSecret $hasCompCM $hasCompSecret $hasVSO $hasSharedVSO $comp.envFrom }}
           envFrom:
             {{- if $hasGlobalCM }}
             - configMapRef:
@@ -118,6 +119,16 @@ spec:
             - secretRef:
                 name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-{{ $secName }}-secret
             {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- if $hasSharedVSO }}
+            {{- range $item := $comp.shared.vso }}
+            {{- $sName := $item }}{{ if kindIs "map" $item }}{{ $sName = $item.name }}{{ end }}
+            {{- $sec := index $.Values.shared.vso.secrets $sName | default dict }}
+            {{- if and (ne $sec.enabled false) $sec.path (not $sec.files) }}
+            - secretRef:
+                name: {{ include "chart-model-multi.fullname" $ }}-shared-vso-{{ $sName | replace "." "-" | lower | trimAll "-" }}-secret
             {{- end }}
             {{- end }}
             {{- end }}
