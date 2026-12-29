@@ -129,6 +129,13 @@ deploys:
         http:
           port: 8080
 
+    serviceMonitor:
+      enabled: false
+      port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
     routes:
       default:
         enabled: true
@@ -309,6 +316,13 @@ deploys:
       ports:
         http:
           port: 8080
+
+    serviceMonitor:
+      enabled: false
+      port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
 
     routes:
       default:

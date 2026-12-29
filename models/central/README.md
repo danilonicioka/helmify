@@ -241,6 +241,13 @@ Configures internal Kubernetes Services and external OpenShift Routes.
           port: 9090
           protocol: TCP
 
+    serviceMonitor:
+      enabled: true
+      port: metrics         # Defaults to 'http' (or first port)
+      path: /actuator/prometheus
+      interval: 30s
+      scrapeTimeout: 10s
+
     routes:
       default:
         enabled: true

@@ -1,0 +1,46 @@
+{{- range $compName, $comp := .Values.deploys }}
+{{- if ne $comp.enabled false }}
+{{- if and $comp.service (ne $comp.service.enabled false) $comp.service.ports $comp.serviceMonitor $comp.serviceMonitor.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}
+  labels:
+    {{- include "chart-model-multi.component.labels" (dict "context" $ "component" $compName) | nindent 4 }}
+    {{- with $comp.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "chart-model-multi.component.selectorLabels" (dict "context" $ "component" $compName) | nindent 6 }}
+  endpoints:
+    {{- if $comp.serviceMonitor.endpoints }}
+    {{- toYaml $comp.serviceMonitor.endpoints | nindent 4 }}
+    {{- else }}
+    - port: {{ $comp.serviceMonitor.port | default (ternary "http" (keys $comp.service.ports | first | default "http") (hasKey $comp.service.ports "http")) }}
+      path: {{ $comp.serviceMonitor.path | default "/metrics" | quote }}
+      interval: {{ $comp.serviceMonitor.interval | default "30s" | quote }}
+      {{- if $comp.serviceMonitor.scrapeTimeout }}
+      scrapeTimeout: {{ $comp.serviceMonitor.scrapeTimeout | quote }}
+      {{- end }}
+      {{- if $comp.serviceMonitor.scheme }}
+      scheme: {{ $comp.serviceMonitor.scheme }}
+      {{- end }}
+      {{- if $comp.serviceMonitor.tlsConfig }}
+      tlsConfig:
+        {{- toYaml $comp.serviceMonitor.tlsConfig | nindent 8 }}
+      {{- end }}
+      {{- if $comp.serviceMonitor.relabelings }}
+      relabelings:
+        {{- toYaml $comp.serviceMonitor.relabelings | nindent 8 }}
+      {{- end }}
+      {{- if $comp.serviceMonitor.metricRelabelings }}
+      metricRelabelings:
+        {{- toYaml $comp.serviceMonitor.metricRelabelings | nindent 8 }}
+      {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
