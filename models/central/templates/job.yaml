@@ -1,14 +1,18 @@
 {{- include "chart-model-multi.validateWorkloads" . -}}
 {{- range $compName, $comp := .Values.jobs }}
 {{- if ne $comp.enabled false }}
+{{- $annotations := include "chart-model-multi.component.annotations" (dict "context" $ "component" $compName) }}
 ---
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}
+  {{- $jobName := include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}
+  {{- if ne $comp.hashName false }}
+  {{- $jobName = printf "%s-%s" $jobName (toJson $comp | sha256sum | trunc 8) }}
+  {{- end }}
+  name: {{ $jobName }}
   labels:
     {{- include "chart-model-multi.component.labels" (dict "context" $ "component" $compName) | nindent 4 }}
-  {{- $annotations := include "chart-model-multi.component.annotations" (dict "context" $ "component" $compName) }}
   {{- if $annotations }}
   annotations:
     {{- $annotations | nindent 4 }}
@@ -76,25 +80,98 @@ spec:
           args:
             {{- toYaml $comp.args | nindent 12 }}
           {{- end }}
-          {{- if $comp.envFrom }}
-          envFrom:
-            {{- toYaml $comp.envFrom | nindent 12 }}
+          {{- $hasGlobalCM := false }}
+          {{- $hasGlobalSecret := false }}
+          {{- with $.Values.global }}
+            {{- with .config }}
+              {{- if and .env (not (empty .env)) }}{{ $hasGlobalCM = true }}{{ end }}
+            {{- end }}
+            {{- with .secrets }}
+              {{- if and .env (not (empty .env)) }}{{ $hasGlobalSecret = true }}{{ end }}
+            {{- end }}
           {{- end }}
-          {{- if $comp.env }}
+          {{- $hasCompCM := and $comp.config $comp.config.env (not (empty $comp.config.env)) }}
+          {{- $hasCompSecret := and $comp.secrets $comp.secrets.env (not (empty $comp.secrets.env)) }}
+          {{- if or $hasGlobalCM $hasGlobalSecret $hasCompCM $hasCompSecret $comp.envFrom }}
+          envFrom:
+            {{- if $hasGlobalCM }}
+            - configMapRef:
+                name: {{ include "chart-model-multi.fullname" $ }}-global-cm
+            {{- end }}
+            {{- if $hasGlobalSecret }}
+            - secretRef:
+                name: {{ include "chart-model-multi.fullname" $ }}-global-secret
+            {{- end }}
+            {{- if $hasCompCM }}
+            - configMapRef:
+                name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-cm
+            {{- end }}
+            {{- if $hasCompSecret }}
+            - secretRef:
+                name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-secret
+            {{- end }}
+            {{- with $comp.envFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- end }}
+          {{- with $comp.env }}
           env:
-            {{- toYaml $comp.env | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
           {{- end }}
           {{- with $comp.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with $comp.volumeMounts }}
+          {{- $hasConfigFiles := and $comp.config $comp.config.files (not (empty $comp.config.files)) }}
+          {{- if or $comp.volumes $hasConfigFiles }}
           volumeMounts:
-            {{- toYaml . | nindent 12 }}
+            {{- if $hasConfigFiles }}
+            {{- range $fName, $f := $comp.config.files }}
+            - name: config-files
+              mountPath: {{ $f.mountPath }}
+              subPath: {{ $fName }}
+              readOnly: true
+            {{- end }}
+            {{- end }}
+            {{- with $comp.volumes }}
+            {{- range $vName, $v := . }}
+            {{- if ne $v.enabled false }}
+            - name: {{ $vName }}
+              mountPath: {{ $v.mountPath }}
+              {{- if $v.readOnly }}
+              readOnly: {{ $v.readOnly }}
+              {{- end }}
+              {{- if $v.subPath }}
+              subPath: {{ $v.subPath }}
+              {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
           {{- end }}
-      {{- with $comp.volumes }}
+      {{- if or $comp.volumes $hasConfigFiles }}
       volumes:
-        {{- toYaml . | nindent 8 }}
+        {{- if $hasConfigFiles }}
+        - name: config-files
+          configMap:
+            name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-files-cm
+            defaultMode: 292
+        {{- end }}
+        {{- with $comp.volumes }}
+        {{- range $vName, $v := . }}
+        {{- if ne $v.enabled false }}
+        - name: {{ $vName }}
+          {{- if $v.ephemeral }}
+          emptyDir: {}
+          {{- else if $v.configMap }}
+          configMap:
+            {{- toYaml $v.configMap | nindent 12 }}
+          {{- else if $v.secret }}
+          secret:
+            {{- toYaml $v.secret | nindent 12 }}
+          {{- end }}
+        {{- end }}
+        {{- end }}
+        {{- end }}
       {{- end }}
       {{- with $comp.nodeSelector }}
       nodeSelector:
