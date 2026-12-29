@@ -92,7 +92,8 @@ spec:
           {{- end }}
           {{- $hasCompCM := and $comp.config $comp.config.env (not (empty $comp.config.env)) }}
           {{- $hasCompSecret := and $comp.secrets $comp.secrets.env (not (empty $comp.secrets.env)) }}
-          {{- if or $hasGlobalCM $hasGlobalSecret $hasCompCM $hasCompSecret $comp.envFrom }}
+          {{- $hasVSO := and $comp.vso $comp.vso.enabled }}
+          {{- if or $hasGlobalCM $hasGlobalSecret $hasCompCM $hasCompSecret $hasVSO $comp.envFrom }}
           envFrom:
             {{- if $hasGlobalCM }}
             - configMapRef:
@@ -109,6 +110,16 @@ spec:
             {{- if $hasCompSecret }}
             - secretRef:
                 name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-secret
+            {{- end }}
+            {{- if $hasVSO }}
+            {{- if $comp.vso.secrets }}
+            {{- range $secName, $sec := $comp.vso.secrets }}
+            {{- if and (ne $sec.enabled false) $sec.path }}
+            - secretRef:
+                name: {{ include "chart-model-multi.componentname" (dict "context" $ "component" $compName) }}-vso-{{ $secName }}-secret
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- end }}
             {{- with $comp.envFrom }}
             {{- toYaml . | nindent 12 }}
