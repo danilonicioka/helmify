@@ -539,6 +539,18 @@ helm template my-app oci://{{.Registry}}/helm/central \
                 <p>Raw string of the source Kubernetes resource manifests (YAML format). Multiple resources should be
                     delimited by <code>---</code> lines.</p>
 
+                <div class="callout">
+                    <p><strong>What is mapped vs. standardized:</strong> <code>/v1/generate</code> extracts workloads
+                        (<code>Deployment</code>, <code>StatefulSet</code>, <code>DaemonSet</code>, <code>CronJob</code>),
+                        <code>image</code>, <code>command</code>/<code>args</code>, <code>ports</code>, <code>Service</code>,
+                        <code>Route</code>, <code>ConfigMap</code>, <code>Secret</code>, <code>PVC</code>, <code>probes</code>,
+                        <code>resources</code>, <code>HPA</code>, and VSO CRDs (<code>VaultAuth</code> /
+                        <code>VaultStaticSecret</code> → <code>vso.enabled</code>, <code>role</code>, <code>secrets</code>).
+                        Standardized platform defaults (non-root <code>securityContext</code>, HA <code>podAntiAffinity</code>,
+                        <code>ServiceAccount</code>, and <code>shared.vso</code>) are intentionally not copied from legacy
+                        manifests so older projects adopt the central chart standard automatically.</p>
+                </div>
+
 
                 <div class="section-title">Example Command (Kustomize Output Pipe)</div>
                 <div class="code-block-container">

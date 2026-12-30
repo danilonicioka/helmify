@@ -579,7 +579,7 @@ Ensures resilience and high availability by spreading deployment replicas across
 ---
 
 ### 17. Kubernetes Jobs (`jobs:`)
-Supports one-off or hook-based Kubernetes `Job` workloads under `jobs:` (validated by `allowedWorkloads.jobs`), sharing the same configuration structure as `cronjobs:` (`image`, `command`, `args`, `config`, `secrets`, `shared`, `resources`, `restartPolicy`, `backoffLimit`, `ttlSecondsAfterFinished`).
+Supports one-off or hook-based Kubernetes `Job` workloads under `jobs:` (validated by `allowedWorkloads.jobs`), sharing the same configuration structure as `cronjobs:` (`image`, `command`, `args`, `config`, `secrets`, `shared`, `vso`, `shared.vso`, `resources`, `restartPolicy`, `backoffLimit`, `ttlSecondsAfterFinished`).
 
 ---
 

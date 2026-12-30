@@ -1083,6 +1083,70 @@ func ExtractWizardParams(reader io.Reader, conf config.Config) (WizardParams, er
 		}
 	}
 
+	// Extract VaultAuth and VaultStaticSecret CRDs into component VSO configuration
+	vsoAuths := make(map[string]*VSOParams) // keyed by VaultAuth metadata.name
+	for _, obj := range objects {
+		if obj.GetKind() == "VaultAuth" {
+			authName := obj.GetName()
+			role, _, _ := unstructured.NestedString(obj.Object, "spec", "kubernetes", "role")
+			mount, _, _ := unstructured.NestedString(obj.Object, "spec", "mount")
+			vsoAuths[authName] = &VSOParams{
+				Enabled: true,
+				Role:    role,
+				Mount:   mount,
+				Secrets: make(map[string]VSOSecretParams),
+			}
+		}
+	}
+	for _, obj := range objects {
+		if obj.GetKind() == "VaultStaticSecret" {
+			authRef, _, _ := unstructured.NestedString(obj.Object, "spec", "vaultAuthRef")
+			auth, ok := vsoAuths[authRef]
+			if !ok {
+				continue
+			}
+			mount, _, _ := unstructured.NestedString(obj.Object, "spec", "mount")
+			secPath, _, _ := unstructured.NestedString(obj.Object, "spec", "path")
+			destType, _, _ := unstructured.NestedString(obj.Object, "spec", "destination", "type")
+			if destType == "kubernetes.io/dockerconfigjson" {
+				destType = "docker"
+			}
+			secName := obj.GetName()
+			if idx := strings.Index(secName, "-vso-"); idx != -1 {
+				secName = secName[idx+len("-vso-"):]
+			}
+			secName = strings.TrimSuffix(secName, "-secret-obj")
+			if secName == "" {
+				secName = "app"
+			}
+			fullPath := secPath
+			if mount != "" && !strings.HasPrefix(secPath, mount+"/") && !strings.HasPrefix(secPath, "kv/data/") {
+				fullPath = mount + "/" + strings.TrimPrefix(secPath, "/")
+			}
+			auth.Secrets[secName] = VSOSecretParams{
+				Enabled:         true,
+				Path:            fullPath,
+				DestinationType: destType,
+			}
+		}
+	}
+	for authName, vsoCfg := range vsoAuths {
+		compKey := strings.TrimSuffix(authName, "-vault-auth")
+		if conf.ChartName != "" && strings.HasPrefix(compKey, conf.ChartName+"-") {
+			compKey = strings.TrimPrefix(compKey, conf.ChartName+"-")
+		}
+		if dep, ok := params.Deployments[compKey]; ok {
+			dep.VSO = vsoCfg
+			params.Deployments[compKey] = dep
+		} else if len(params.Deployments) == 1 {
+			for k, dep := range params.Deployments {
+				dep.VSO = vsoCfg
+				params.Deployments[k] = dep
+				break
+			}
+		}
+	}
+
 	// Auto-detect type and normalize naming if single
 	if len(params.Deployments) == 1 {
 		// If there is only one component, the wizard expects it to be named the same as the chart

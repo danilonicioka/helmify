@@ -192,6 +192,23 @@ type DeploymentParams struct {
 	InitContainers                map[string]*SidecarParams `json:"initContainers,omitempty"`
 	ExtraContainers               map[string]*SidecarParams `json:"extraContainers,omitempty"`
 	Instrumentation               *InstrumentationParams    `json:"instrumentation,omitempty"`
+	VSO                           *VSOParams                `json:"vso,omitempty"`
+}
+
+// VSOSecretParams configures a single VaultStaticSecret entry under vso.secrets.
+type VSOSecretParams struct {
+	Enabled         bool   `json:"enabled" yaml:"enabled"`
+	Mount           string `json:"mount,omitempty" yaml:"mount,omitempty"`
+	Path            string `json:"path" yaml:"path"`
+	DestinationType string `json:"destinationType,omitempty" yaml:"destinationType,omitempty"`
+}
+
+// VSOParams configures Vault Secrets Operator integration for a workload.
+type VSOParams struct {
+	Enabled bool                       `json:"enabled" yaml:"enabled"`
+	Role    string                     `json:"role,omitempty" yaml:"role,omitempty"`
+	Mount   string                     `json:"mount,omitempty" yaml:"mount,omitempty"`
+	Secrets map[string]VSOSecretParams `json:"secrets,omitempty" yaml:"secrets,omitempty"`
 }
 
 // SharedVolumeParams configures a reference to a shared pod volume.
@@ -767,6 +784,18 @@ func GenerateWizardChart(params WizardParams) (map[string][]byte, error) {
 		}
 		if depConfig.Command != nil {
 			_ = setYamlPath(&rootNode, append(appKeyPrefix, "command"), depConfig.Command)
+			if depConfig.VSO != nil && depConfig.VSO.Enabled {
+				_ = setYamlPath(&rootNode, append(appKeyPrefix, "vso", "enabled"), true)
+				if depConfig.VSO.Role != "" {
+					_ = setYamlPath(&rootNode, append(appKeyPrefix, "vso", "role"), depConfig.VSO.Role)
+				}
+				if depConfig.VSO.Mount != "" && depConfig.VSO.Mount != "kubernetes" {
+					_ = setYamlPath(&rootNode, append(appKeyPrefix, "vso", "mount"), depConfig.VSO.Mount)
+				}
+				if len(depConfig.VSO.Secrets) > 0 {
+					_ = setYamlPath(&rootNode, append(appKeyPrefix, "vso", "secrets"), depConfig.VSO.Secrets)
+				}
+			}
 		}
 		if depConfig.Args != nil {
 			_ = setYamlPath(&rootNode, append(appKeyPrefix, "args"), depConfig.Args)
